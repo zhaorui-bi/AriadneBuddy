@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-color-scheme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="AriadneBuddy discovery programs for eukaryotic natural-product biosynthesis." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>AriadneBuddy · Discovery Programs</title>
+    <script src="/boot.js"></script>
+    <link rel="stylesheet" href="/assets/ariadne-appearance.css" />
+    <link rel="stylesheet" href="/programs.css" />
+    <script type="module" src="/programs.js"></script>
+  </head>
+  <body>
+    <main class="program-library">
+      <header class="program-masthead">
+        <div class="program-intro">
+          <p class="program-eyebrow" data-copy="eyebrow">Eukaryotic biosynthesis discovery</p>
+          <h1 data-copy="title">Discovery Programs</h1>
+          <p data-copy="description">Choose a research program, preserve the right evidence, and move from genome mining to an experimentally testable mechanism.</p>
+        </div>
+        <div class="program-header-actions">
+          <button id="program-close" class="program-button program-quiet" type="button" data-copy="close" hidden>Back to chat</button>
+        </div>
+      </header>
+
+      <section class="program-roadmap" aria-labelledby="program-roadmap-title">
+        <div class="program-section-head">
+          <h2 id="program-roadmap-title" data-copy="roadmapTitle">Three-stage discovery roadmap</h2>
+          <p data-copy="roadmapDescription">From auditable mining breadth to precise nomination and a computation–experiment loop.</p>
+        </div>
+        <div id="program-roadmap-grid" class="program-roadmap-grid"></div>
+      </section>
+
+      <section class="program-catalog" aria-labelledby="program-catalog-title">
+        <div class="program-section-head">
+          <h2 id="program-catalog-title" data-copy="programsTitle">Research programs</h2>
+          <p data-copy="programsDescription">Start with the program closest to the biological question. The agent will confirm missing inputs before compute.</p>
+        </div>
+        <div id="program-grid" class="program-grid"></div>
+      </section>
+
+      <aside class="program-principles" aria-labelledby="program-principles-title">
+        <h2 id="program-principles-title" data-copy="principlesTitle">Evidence rules</h2>
+        <ul id="program-principles-list"></ul>
+      </aside>
+      <p id="program-status" class="program-status" role="status" aria-live="polite"></p>
+    </main>
+    <noscript><p class="program-noscript">Enable JavaScript to browse discovery programs.</p></noscript>
+  </body>
+</html>

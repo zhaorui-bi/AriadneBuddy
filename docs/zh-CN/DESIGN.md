@@ -3,7 +3,7 @@
 [English](../DESIGN.md) | 简体中文
 
 AriadneBuddy 的界面由一层共用外观构建，来源是
-[`engine/apps/ariadne-buddy/theme/appearance.css`](../../engine/apps/ariadne-buddy/theme/appearance.css)。
+[`runtime/theme/appearance.css`](../../runtime/theme/appearance.css)。
 该文件是对话界面、研究记录台、桌面启动页与桌面「关于」面板共用的颜色、几何与装饰唯
 一来源。本文档逐一列出它声明的全部设计令牌与图元，并说明每个图元可以出现在哪里。
 
@@ -225,4 +225,4 @@ Cormorant Garamond Variable 与 Noto Serif SC Variable 随产品发布，由
   种配色、图元原语存在，且 `ariadne.css` 与 `research-desk.css` 不含未主题化的颜色。
 - `check-desk-contract.mjs`——记录台每个可见文案在两种语言下都能解析、结构钩子存在，且
   打印、`prefers-reduced-motion`、`forced-colors` 三个块齐全。
-- `check-brand-leftovers.mjs`——上游产品名、主题标签或品牌蓝色不会在品牌化后残留。
+- 仓库检查会拒绝旧的 vendored engine 路径和运行时数据。

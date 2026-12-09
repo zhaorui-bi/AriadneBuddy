@@ -13,17 +13,17 @@ and each block says which it is:
 | Block | Source of the shape |
 | --- | --- |
 | Frozen nomination request | `examples/cases/ceess-coral-transcriptome.json` (verbatim) |
-| Literature artifact | `validateStageArtifact('literature')` in `engine/apps/ariadne-buddy/src/ariadne/research.ts` |
+| Literature artifact | `validateStageArtifact('literature')` in `runtime/src/ariadne/research.ts` |
 | Hypothesis artifact | `validateStageArtifact('hypothesis')` in the same file |
-| Nomination evidence row | `_merged_candidate_rows` in `engine/apps/ariadne-buddy/backend/ariadne_cli.py` |
+| Nomination evidence row | `_merged_candidate_rows` in `runtime/backend/ariadne_cli.py` |
 | Audit issue row | `command_audit_nomination` in the same file |
 | Published KS scores | `examples/cases/afpk-mollusc-published-ks.json` (verbatim) |
-| `research create` input | the `research --help` examples in `engine/apps/ariadne-buddy/src/cli.ts` (verbatim) |
+| `research create` input | the `research --help` examples in `runtime/src/cli.ts` (verbatim) |
 | `research respond` input, stage deposit | the `research --help` examples in the same file (verbatim) |
-| `research respond` input, gate decision | the `ariadne_research_respond` schema in `engine/apps/ariadne-buddy/src/ariadne/research-tools.ts` |
-| `research cancel` input | the `research --help` examples in `engine/apps/ariadne-buddy/src/cli.ts` (verbatim) |
-| `research list` entry | the `ariadne_research_list` mapping in `engine/apps/ariadne-buddy/src/ariadne/research-tools.ts` |
-| `run --json` envelope | `TurnEnvelope` in `engine/apps/ariadne-buddy/src/harness.ts` |
+| `research respond` input, gate decision | the `ariadne_research_respond` schema in `runtime/src/ariadne/research-tools.ts` |
+| `research cancel` input | the `research --help` examples in `runtime/src/cli.ts` (verbatim) |
+| `research list` entry | the `ariadne_research_list` mapping in `runtime/src/ariadne/research-tools.ts` |
+| `run --json` envelope | `TurnEnvelope` in `runtime/src/harness.ts` |
 
 The runnable cases live in [`examples/cases/`](../examples/cases/): a standard CeeSs
 screen, a relaxed exploratory screen, a pathway-first TPS inventory, and the molluscan KS
@@ -213,7 +213,7 @@ backend work: it freezes the request and the objective into a task.
 ### Create
 
 Verbatim from the `research --help` examples in
-`engine/apps/ariadne-buddy/src/cli.ts`:
+`runtime/src/cli.ts`:
 
 ```json
 {"requestId":"case-1","objective":"Nominate cembrene-class TPS","requestFile":"nomination-request.json","maxJobs":4}
@@ -241,7 +241,7 @@ Repeating `advance` until the task rests at `waiting` or `ready` is the normal l
 ### Respond, stage deposit
 
 Verbatim from the `research --help` examples in
-`engine/apps/ariadne-buddy/src/cli.ts`:
+`runtime/src/cli.ts`:
 
 ```json
 {"taskId":"research_0123456789abcdef01234567","attentionId":"attention-1","expectedVersion":3,"action":"submit_stage","artifactFile":"stage.json","reason":"Literature deposited"}
@@ -254,7 +254,7 @@ stage, so the literature and hypothesis blocks above are what `submit_stage` poi
 ### Respond, gate decision
 
 Shape, from the `ariadne_research_respond` schema in
-`engine/apps/ariadne-buddy/src/ariadne/research-tools.ts`. The `action` values are
+`runtime/src/ariadne/research-tools.ts`. The `action` values are
 `amend_request`, `submit_stage`, `approve`, `revise`, `iterate`, `conclude`, `retry`,
 and `proceed_without_esm`; which ones are legal depends on the open attention item.
 
@@ -271,7 +271,7 @@ caller-declared — attributed to the caller, not verified human approval.
 ### List
 
 Shape, from the `ariadne_research_list` mapping in
-`engine/apps/ariadne-buddy/src/ariadne/research-tools.ts`. The command prints the tool's
+`runtime/src/ariadne/research-tools.ts`. The command prints the tool's
 JSON result; `returned` is the number of entries in this bounded response, not a total
 task count.
 
@@ -306,7 +306,7 @@ artifacts.
 ### Cancel
 
 Verbatim from the `research --help` examples in
-`engine/apps/ariadne-buddy/src/cli.ts`:
+`runtime/src/cli.ts`:
 
 ```json
 {"taskId":"research_0123456789abcdef01234567","expectedVersion":4,"reason":"Scope changed"}
@@ -327,7 +327,7 @@ envelope on stdout and implies `--quiet`.
 ./bin/ariadnebuddy run --json "nominate cembrene-class TPS candidates"
 ```
 
-Shape, from `TurnEnvelope` in `engine/apps/ariadne-buddy/src/harness.ts`:
+Shape, from `TurnEnvelope` in `runtime/src/harness.ts`:
 
 ```json
 {

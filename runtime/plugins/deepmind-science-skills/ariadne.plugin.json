@@ -1,0 +1,9 @@
+{
+  "name": "deepmind-science-skills",
+  "version": "1.0.0",
+  "description": "Search arXiv and OpenAlex for papers and source metadata.",
+  "skills": ["./skills"],
+  "interface": {
+    "displayName": "Google DeepMind Science Skills"
+  }
+}

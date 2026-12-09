@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-color-scheme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="AriadneBuddy — intelligent eukaryotic natural-product biosynthesis discovery workbench." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>AriadneBuddy</title>
+    <script src="/boot.js"></script>
+    <link rel="stylesheet" href="/assets/ariadne-appearance.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <aside class="sidebar" aria-label="AriadneBuddy navigation">
+        <div class="brand">
+          <span class="workspace-mark" aria-hidden="true"></span>
+          <span>AriadneBuddy</span>
+        </div>
+        <nav class="primary-nav">
+          <button id="new-session" class="nav-item" type="button"><span aria-hidden="true">＋</span><span data-copy="newSession">New session</span></button>
+          <button id="open-campaigns" class="nav-item" type="button"><span aria-hidden="true">◎</span><span data-copy="campaigns">Campaigns</span></button>
+          <button id="open-programs" class="nav-item" type="button"><span aria-hidden="true">◇</span><span data-copy="programs">Discovery programs</span></button>
+          <button id="open-capabilities" class="nav-item" type="button"><span aria-hidden="true">▦</span><span data-copy="capabilities">Capabilities</span></button>
+        </nav>
+        <div class="session-heading"><span data-copy="sessions">Sessions</span><button id="refresh-sessions" class="icon-button" type="button" aria-label="Refresh sessions">↻</button></div>
+        <div id="session-list" class="session-list" aria-live="polite"></div>
+        <div class="sidebar-footer"><span id="workspace-name">Workspace</span><span class="version">0.1.0-beta.1</span></div>
+      </aside>
+      <main class="main">
+        <header class="mobile-header"><button id="mobile-menu" type="button" aria-label="Open navigation">☰</button><span>AriadneBuddy</span></header>
+        <section id="chat-view" class="chat-view">
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div id="welcome" class="welcome">
+            <div class="welcome-mark"><span class="workspace-column"></span><span class="workspace-mark"></span><span class="workspace-column"></span></div>
+            <h1 data-copy="welcomeTitle">Ask a biosynthesis question</h1>
+            <p data-copy="welcomeBody">Start with an organism, compound, enzyme role, or a directory of sequences. AriadneBuddy will preserve the evidence and ask before expensive compute.</p>
+          </div>
+          <form id="composer" class="composer">
+            <textarea id="prompt" rows="3" placeholder="Ask a research question or add files…" aria-label="Research prompt"></textarea>
+            <div class="composer-foot"><span id="composer-status" class="composer-status"></span><button id="send" type="submit" data-copy="send">Send</button></div>
+          </form>
+        </section>
+        <section id="frame-view" class="frame-view" hidden>
+          <header class="frame-toolbar"><button id="close-frame" type="button">← <span data-copy="back">Back to chat</span></button><span id="frame-title"></span></header>
+          <iframe id="workspace-frame" title="AriadneBuddy workspace" referrerpolicy="no-referrer"></iframe>
+        </section>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

@@ -5,8 +5,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-app.setName('ariadne-buddy');
-
 const PRODUCT = 'AriadneBuddy';
 const SERVER_START_TIMEOUT_MS = 90_000;
 const SERVER_STOP_GRACE_MS = 4_000;
@@ -20,6 +18,15 @@ const ZOOM_FACTOR_MIN = 0.25;
 const ZOOM_FACTOR_MAX = 5;
 const DESKTOP_SMOKE = process.argv.includes('--smoke-test');
 const ANSI_ESCAPE_PATTERN = new RegExp(String.raw`\u001B\[[0-?]*[ -/]*[@-~]`, 'g');
+
+app.setName(PRODUCT);
+// Keep existing profiles when Electron derives its default path from the app name.
+if (!app.commandLine.getSwitchValue('user-data-dir')) {
+  const profileDir = path.join(app.getPath('appData'), 'ariadne-buddy');
+  fs.mkdirSync(profileDir, { recursive: true, mode: 0o700 });
+  app.setPath('userData', profileDir);
+}
+
 if (DESKTOP_SMOKE) app.disableHardwareAcceleration();
 const settingsPath = path.join(app.getPath('userData'), 'settings.json');
 const expectedServerExits = new WeakSet();
@@ -36,6 +43,7 @@ let currentWorkspace = app.getPath('home');
 let serverQueue = Promise.resolve();
 let loadingUrl = null;
 let desktopColorScheme = 'light';
+let desktopLocale = 'en';
 let brandMarkSvgCache = null;
 let appearanceCssCache;
 let displayFontCssCache;
@@ -58,6 +66,7 @@ function loadSettings() {
     return {
       workspaceDir,
       colorScheme: isColorScheme(parsed.colorScheme) ? parsed.colorScheme : undefined,
+      locale: isDesktopLocale(parsed.locale) ? parsed.locale : undefined,
       bounds: sanitizeWindowBounds(parsed.bounds),
       maximized: parsed.maximized === true,
       zoomFactor: sanitizeZoomFactor(parsed.zoomFactor),
@@ -72,6 +81,29 @@ function loadSettings() {
 
 function isColorScheme(scheme) {
   return scheme === 'light' || scheme === 'dark' || scheme === 'system';
+}
+
+function isDesktopLocale(locale) {
+  return locale === 'en' || locale === 'zh';
+}
+
+function desktopText(english, chinese) {
+  return desktopLocale === 'zh' ? chinese : english;
+}
+
+function applyDesktopLocale(locale) {
+  if (locale === desktopLocale) return;
+  desktopLocale = locale;
+  if (!DESKTOP_SMOKE) {
+    try {
+      saveSettings({ ...loadSettings(), locale });
+    } catch (error) {
+      console.warn('[ariadne] could not save language:', error.message);
+    }
+  }
+  configureAboutPanel();
+  buildMenu();
+  updateTrayMenu();
 }
 
 function positiveInteger(value) {
@@ -124,34 +156,6 @@ function ariadneHomeDir() {
   const current = app.isPackaged
     ? path.join(app.getPath('userData'), 'ariadne-data')
     : path.join(__dirname, 'ariadne-data');
-  if (!app.isPackaged) {
-    const legacy = path.join(__dirname, 'kimi-data');
-    if (!fs.existsSync(current) && fs.existsSync(legacy)) {
-      let renamed = false;
-      if (!treeContainsSymlink(legacy)) {
-        try {
-          fs.renameSync(legacy, current);
-          renamed = true;
-        } catch (error) {
-          console.warn('[ariadne] legacy data rename failed; copying regular files:', error.message);
-        }
-      }
-      if (!renamed) {
-        const staging = `${current}.migration.${String(process.pid)}.${randomBytes(6).toString('hex')}`;
-        try {
-          copyRegularTree(legacy, staging);
-          if (process.platform !== 'win32') restrictPrivateTree(staging);
-          fs.renameSync(staging, current);
-        } catch (error) {
-          fs.rmSync(staging, { recursive: true, force: true });
-          throw error;
-        }
-      } else if (process.platform !== 'win32') {
-        restrictPrivateTree(current);
-      }
-      console.log('[ariadne] migrated kimi-data -> ariadne-data');
-    }
-  }
   fs.mkdirSync(current, { recursive: true, mode: 0o700 });
   if (process.platform !== 'win32') {
     try {
@@ -163,56 +167,10 @@ function ariadneHomeDir() {
   return current;
 }
 
-function treeContainsSymlink(source) {
-  try {
-    const metadata = fs.lstatSync(source);
-    if (metadata.isSymbolicLink()) return true;
-    if (!metadata.isDirectory()) return false;
-    return fs.readdirSync(source).some((entry) =>
-      treeContainsSymlink(path.join(source, entry)),
-    );
-  } catch {
-    return true;
-  }
-}
-
-function copyRegularTree(source, destination) {
-  const metadata = fs.lstatSync(source);
-  if (metadata.isSymbolicLink()) {
-    console.warn('[ariadne] skipped symbolic link during legacy migration:', source);
-    return;
-  }
-  if (metadata.isDirectory()) {
-    fs.mkdirSync(destination, { recursive: true, mode: 0o700 });
-    for (const entry of fs.readdirSync(source)) {
-      copyRegularTree(path.join(source, entry), path.join(destination, entry));
-    }
-    return;
-  }
-  if (metadata.isFile()) {
-    fs.mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
-    fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
-    if (process.platform !== 'win32') fs.chmodSync(destination, 0o600);
-  }
-}
-
-function restrictPrivateTree(target) {
-  const metadata = fs.lstatSync(target);
-  if (metadata.isSymbolicLink()) return;
-  if (metadata.isDirectory()) {
-    fs.chmodSync(target, 0o700);
-    for (const entry of fs.readdirSync(target)) {
-      restrictPrivateTree(path.join(target, entry));
-    }
-  } else if (metadata.isFile()) {
-    fs.chmodSync(target, 0o600);
-  }
-}
-
 function engineDir(...parts) {
   const base = app.isPackaged
     ? path.join(process.resourcesPath, 'harness')
-    : path.join(__dirname, 'engine', 'apps', 'ariadne-buddy');
+    : path.join(__dirname, 'runtime');
   return path.join(base, ...parts);
 }
 
@@ -231,7 +189,7 @@ function brandMarkSvg() {
 }
 
 function monorepoRoot() {
-  return path.join(__dirname, 'engine');
+  return __dirname;
 }
 
 function desktopAppearanceCss() {
@@ -251,7 +209,7 @@ function desktopAppearanceCss() {
 function desktopDisplayFontCss() {
   if (displayFontCssCache !== undefined) return displayFontCssCache;
   const filename = 'cormorant-garamond-latin-wght-normal.woff2';
-  const webAssets = app.isPackaged ? path.join(process.resourcesPath, 'web-ui') : engineDir('web-ui');
+  const webAssets = app.isPackaged ? path.join(process.resourcesPath, 'web-ui') : engineDir('web');
   let file = path.join(webAssets, 'assets', 'ariadne-fonts', 'cormorant-garamond', filename);
   if (!app.isPackaged && !fs.existsSync(file)) {
     file = path.join(__dirname, 'node_modules', '@fontsource-variable', 'cormorant-garamond', 'files', filename);
@@ -316,25 +274,25 @@ async function startServer(cwd, generation) {
   if (generation !== serverGeneration || isQuitting) return;
 
   if (!isUsableDirectory(cwd)) {
-    handleServerFailure('工作目录不可用', `目录不存在、不可读或不可写：${cwd}`, generation);
+    handleServerFailure(desktopText('Workspace unavailable', '工作目录不可用'), desktopText(`This folder is missing or cannot be read and written: ${cwd}`, `目录不存在、不可读或不可写：${cwd}`), generation);
     return;
   }
 
   serverUrl = null;
-  showLoading('正在启动科研工作台…', { workspace: cwd });
+  showLoading(desktopText('Starting AriadneBuddy…', '正在启动科研工作台…'), { workspace: cwd });
 
   let homeDir;
   try {
     homeDir = ariadneHomeDir();
     if (!DESKTOP_SMOKE) importExistingConfig(homeDir);
   } catch (error) {
-    handleServerFailure('无法初始化配置', error.message, generation);
+    handleServerFailure(desktopText('Could not initialize settings', '无法初始化配置'), error.message, generation);
     return;
   }
 
   const launch = resolveEngineLaunch(homeDir);
   if (launch.error) {
-    handleServerFailure('缺少引擎', launch.error, generation);
+    handleServerFailure(desktopText('Engine missing', '缺少引擎'), launch.error, generation);
     return;
   }
 
@@ -353,7 +311,7 @@ async function startServer(cwd, generation) {
     if (!match || serverUrl !== null || generation !== serverGeneration) return;
     const trustedUrl = validateLocalServerUrl(match[1]);
     if (trustedUrl === null) {
-      handleServerFailure('引擎地址无效', '引擎返回了不受信任的本地服务地址。', generation);
+      handleServerFailure(desktopText('Invalid engine address', '引擎地址无效'), desktopText('The engine returned an untrusted local server address.', '引擎返回了不受信任的本地服务地址。'), generation);
       void stopServer();
       return;
     }
@@ -375,7 +333,7 @@ async function startServer(cwd, generation) {
     expectedServerExits.add(child);
     if (serverProc === child) serverProc = null;
     clearStartupTimer();
-    handleServerFailure('无法启动 Ariadne 引擎', error.message, generation);
+    handleServerFailure(desktopText('Could not start the Ariadne engine', '无法启动 Ariadne 引擎'), error.message, generation);
   });
   child.once('exit', (code, signal) => {
     for (const buffer of Object.values(outputBuffers)) {
@@ -385,8 +343,8 @@ async function startServer(cwd, generation) {
     if (serverProc === child) serverProc = null;
     if (generation === serverGeneration) clearStartupTimer();
     if (isQuitting || expectedServerExits.has(child) || generation !== serverGeneration) return;
-    const reason = signal ? `信号 ${signal}` : `退出码 ${String(code)}`;
-    handleServerFailure('Ariadne 引擎已退出', `Web 服务异常退出（${reason}）。`, generation);
+    const reason = signal ? desktopText(`signal ${signal}`, `信号 ${signal}`) : desktopText(`exit code ${String(code)}`, `退出码 ${String(code)}`);
+    handleServerFailure(desktopText('The Ariadne engine stopped', 'Ariadne 引擎已退出'), desktopText(`The web server exited unexpectedly (${reason}).`, `Web 服务异常退出（${reason}）。`), generation);
   });
 
   startupTimer = setTimeout(() => {
@@ -394,8 +352,8 @@ async function startServer(cwd, generation) {
     expectedServerExits.add(child);
     void stopServer();
     handleServerFailure(
-      'Ariadne 引擎启动超时',
-      `在 ${String(SERVER_START_TIMEOUT_MS / 1000)} 秒内未检测到服务地址，请查看终端日志。`,
+      desktopText('The Ariadne engine took too long to start', 'Ariadne 引擎启动超时'),
+      desktopText(`The server did not report an address within ${String(SERVER_START_TIMEOUT_MS / 1000)} seconds. Check the logs for details.`, `在 ${String(SERVER_START_TIMEOUT_MS / 1000)} 秒内未检测到服务地址，请查看终端日志。`),
       generation,
     );
   }, SERVER_START_TIMEOUT_MS);
@@ -429,9 +387,7 @@ function resolveEngineLaunch(homeDir) {
       args: [
         tsxCli,
         '--tsconfig',
-        engineDir('tsconfig.dev.json'),
-        '--import',
-        path.join(monorepoRoot(), 'build', 'register-raw-text-loader.mjs'),
+        engineDir('tsconfig.json'),
         devCli,
         'web',
         '--no-open',
@@ -443,7 +399,7 @@ function resolveEngineLaunch(homeDir) {
   }
 
   return {
-    error: '未找到 Ariadne 引擎文件，请重新安装或运行 npm run setup。',
+    error: desktopText('The Ariadne engine files were not found. Reinstall AriadneBuddy or run npm run setup.', '未找到 Ariadne 引擎文件，请重新安装或运行 npm run setup。'),
   };
 }
 
@@ -515,7 +471,7 @@ function handleServerFailure(title, detail, generation) {
     failDesktopSmoke(`${title}: ${detail}`);
     return;
   }
-  showLoading('引擎未运行', { errorDetail: detail });
+  showLoading(desktopText('Engine stopped', '引擎未运行'), { errorDetail: detail });
   void presentServerFailureDialog(title, detail);
 }
 
@@ -526,8 +482,8 @@ async function presentServerFailureDialog(title, detail) {
       type: 'error',
       title,
       message: detail,
-      detail: '可从下方选择恢复操作，或查看日志了解更多细节。',
-      buttons: ['重试', '选择其他工作目录…', '打开日志目录', '退出'],
+      detail: desktopText('Choose a recovery action below or open the logs for details.', '可从下方选择恢复操作，或查看日志了解更多细节。'),
+      buttons: [desktopText('Retry', '重试'), desktopText('Choose Another Workspace…', '选择其他工作目录…'), desktopText('Open Logs Folder', '打开日志目录'), desktopText('Quit', '退出')],
       defaultId: 0,
       cancelId: 3,
       noLink: true,
@@ -554,30 +510,36 @@ async function presentServerFailureDialog(title, detail) {
 async function verifyDesktopSmoke(url, generation) {
   if (!DESKTOP_SMOKE || desktopSmokeSettled || generation !== serverGeneration) return;
   try {
+    if (app.getName() !== PRODUCT) throw new Error(`unexpected app name: ${app.getName()}`);
+    const profileOverride = app.commandLine.getSwitchValue('user-data-dir');
+    if (profileOverride) {
+      const expectedProfile = fs.realpathSync(profileOverride);
+      for (const location of ['userData', 'sessionData']) {
+        if (fs.realpathSync(app.getPath(location)) !== expectedProfile) {
+          throw new Error(`desktop ignored the profile override for ${location}`);
+        }
+      }
+    }
     const parsed = new URL(url);
     const token = decodeURIComponent(parsed.hash.slice('#token='.length));
     if (token === '') throw new Error('local server URL omitted its bearer token');
     if (mainWindow?.webContents.getTitle() !== PRODUCT) {
       throw new Error(`unexpected window title: ${String(mainWindow?.webContents.getTitle())}`);
     }
-    const response = await fetch(`${parsed.origin}/api/v1/search`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ query: 'Ariadne' }),
+    const response = await fetch(`${parsed.origin}/api/v1/sessions`, {
+      headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(20_000),
     });
-    if (!response.ok) throw new Error(`search endpoint returned HTTP ${String(response.status)}`);
-    const envelope = await response.json();
-    if (envelope?.code !== 0) {
-      throw new Error(`search endpoint returned code ${String(envelope?.code)}`);
-    }
-    const degraded = envelope?.data?.index_state?.degraded;
-    if (typeof degraded === 'string' && degraded !== '') {
-      throw new Error(`global search is degraded: ${degraded}`);
-    }
+    if (!response.ok) throw new Error(`sessions endpoint returned HTTP ${String(response.status)}`);
+    const sessions = await response.json();
+    if (!Array.isArray(sessions)) throw new Error('sessions endpoint did not return an array');
+    const campaignsResponse = await fetch(`${parsed.origin}/api/v1/campaigns`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!campaignsResponse.ok) throw new Error(`campaigns endpoint returned HTTP ${String(campaignsResponse.status)}`);
+    const campaigns = await campaignsResponse.json();
+    if (!Array.isArray(campaigns.campaigns)) throw new Error('campaigns endpoint did not return a campaign list');
     const inputs = await fetch(`${parsed.origin}/api/v1/ariadne/research/afpk/inputs`, {
       headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(15_000),
@@ -646,8 +608,8 @@ function createMainWindow() {
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     if (isQuitting || details.reason === 'clean-exit') return;
     handleServerFailure(
-      'AriadneBuddy 界面进程已退出',
-      `渲染进程异常退出（${details.reason}）。请从“文件”菜单重启引擎。`,
+      desktopText('The AriadneBuddy interface stopped', 'AriadneBuddy 界面进程已退出'),
+      desktopText(`The renderer exited unexpectedly (${details.reason}). Choose Restart Engine from the File menu.`, `渲染进程异常退出（${details.reason}）。请从“文件”菜单重启引擎。`),
       serverGeneration,
     );
   });
@@ -765,7 +727,7 @@ function showLoading(status, { workspace, errorDetail } = {}) {
   const mark = brandMarkSvg();
   const failed = errorDetail !== undefined;
   const html = `<!doctype html>
-<html lang="zh-CN" data-color-scheme="${desktopColorScheme}">
+<html lang="${desktopText('en', 'zh-CN')}" data-color-scheme="${desktopColorScheme}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
@@ -861,7 +823,7 @@ function showLoading(status, { workspace, errorDetail } = {}) {
   </style>
 </head>
 <body>
-  <main class="card" aria-label="科学发现工作台">
+  <main class="card" aria-label="${desktopText('Scientific discovery workspace', '科学发现工作台')}">
     <div class="brand">
       ${mark ? `<div class="brand-emblem">
         <span class="workspace-column" aria-hidden="true"></span>
@@ -875,7 +837,7 @@ function showLoading(status, { workspace, errorDetail } = {}) {
     <p class="status${failed ? ' failure' : ''}" role="${failed ? 'alert' : 'status'}">
       ${failed ? '' : '<span class="spinner" aria-hidden="true"></span>'}${escapeHtml(status)}
     </p>
-    ${workspace ? `<dl class="workspace"><dt>工作区</dt><dd>${escapeHtml(workspace)}</dd></dl>` : ''}
+    ${workspace ? `<dl class="workspace"><dt>${desktopText('Workspace', '工作区')}</dt><dd>${escapeHtml(workspace)}</dd></dl>` : ''}
     ${failed ? `<p class="detail">${escapeHtml(errorDetail)}</p>` : ''}
   </main>
 </body>
@@ -896,7 +858,7 @@ async function loadAppUrl(url, generation) {
     if (generation === serverGeneration) loadingUrl = null;
     await verifyDesktopSmoke(url, generation);
   } catch (error) {
-    handleServerFailure('无法加载 AriadneBuddy 界面', error.message, generation);
+    handleServerFailure(desktopText('Could not load the AriadneBuddy interface', '无法加载 AriadneBuddy 界面'), error.message, generation);
   }
 }
 
@@ -942,10 +904,10 @@ async function warnBlockedUrl(url) {
   try {
     await dialog.showMessageBox(mainWindow, {
       type: 'warning',
-      title: '已阻止的链接',
-      message: '为了你的安全，AriadneBuddy 不会打开该类型的链接。',
+      title: desktopText('Link blocked', '已阻止的链接'),
+      message: desktopText('AriadneBuddy cannot open this type of link.', '为了你的安全，AriadneBuddy 不会打开该类型的链接。'),
       detail: url.href,
-      buttons: ['好'],
+      buttons: [desktopText('OK', '好')],
       defaultId: 0,
       noLink: true,
     });
@@ -965,8 +927,8 @@ function copyToClipboard(text) {
 
 async function chooseWorkspace() {
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: '选择工作目录',
-    buttonLabel: '打开',
+    title: desktopText('Choose Workspace', '选择工作目录'),
+    buttonLabel: desktopText('Open', '打开'),
     properties: ['openDirectory', 'createDirectory'],
     defaultPath: currentWorkspace,
   });
@@ -975,7 +937,7 @@ async function chooseWorkspace() {
   try {
     saveSettings({ ...loadSettings(), workspaceDir: directory });
   } catch (error) {
-    dialog.showErrorBox('无法保存设置', error.message);
+    dialog.showErrorBox(desktopText('Could not save settings', '无法保存设置'), error.message);
     return;
   }
   await queueServerStart(directory);
@@ -1010,80 +972,80 @@ function buildMenu() {
     template.push({
       label: PRODUCT,
       submenu: [
-        { role: 'about', label: `关于 ${PRODUCT}` },
+        { role: 'about', label: desktopText(`About ${PRODUCT}`, `关于 ${PRODUCT}`) },
         { type: 'separator' },
-        { role: 'services', label: '服务' },
+        { role: 'services', label: desktopText('Services', '服务') },
         { type: 'separator' },
-        { role: 'hide', label: `隐藏 ${PRODUCT}` },
-        { role: 'hideOthers', label: '隐藏其他' },
-        { role: 'unhide', label: '全部显示' },
+        { role: 'hide', label: desktopText(`Hide ${PRODUCT}`, `隐藏 ${PRODUCT}`) },
+        { role: 'hideOthers', label: desktopText('Hide Others', '隐藏其他') },
+        { role: 'unhide', label: desktopText('Show All', '全部显示') },
         { type: 'separator' },
-        { role: 'quit', label: `退出 ${PRODUCT}` },
+        { role: 'quit', label: desktopText(`Quit ${PRODUCT}`, `退出 ${PRODUCT}`) },
       ],
     });
   }
   template.push(
     {
-      label: '文件',
+      label: desktopText('File', '文件'),
       submenu: [
-        { label: '打开工作目录…', accelerator: 'CmdOrCtrl+O', click: () => void chooseWorkspace() },
+        { label: desktopText('Open Workspace…', '打开工作目录…'), accelerator: 'CmdOrCtrl+O', click: () => void chooseWorkspace() },
         {
-          label: '重启引擎',
+          label: desktopText('Restart Engine', '重启引擎'),
           accelerator: 'CmdOrCtrl+Shift+R',
           click: () => void queueServerStart(currentWorkspace),
         },
         { type: 'separator' },
-        { label: '打开日志目录', click: () => revealLogs() },
-        { label: '在文件管理器中显示工作目录', click: () => revealWorkspace() },
+        { label: desktopText('Open Logs Folder', '打开日志目录'), click: () => revealLogs() },
+        { label: desktopText('Reveal Workspace in File Manager', '在文件管理器中显示工作目录'), click: () => revealWorkspace() },
         { type: 'separator' },
-        { role: 'reload', label: '刷新界面' },
+        { role: 'reload', label: desktopText('Reload', '刷新界面') },
         ...(!app.isPackaged || process.env.ARIADNE_DEBUG === '1'
-          ? [{ role: 'toggleDevTools', label: '开发者工具' }]
+          ? [{ role: 'toggleDevTools', label: desktopText('Developer Tools', '开发者工具') }]
           : []),
         { type: 'separator' },
-        { role: 'quit', label: `退出 ${PRODUCT}` },
+        { role: 'quit', label: desktopText(`Quit ${PRODUCT}`, `退出 ${PRODUCT}`) },
       ],
     },
     {
-      label: '编辑',
+      label: desktopText('Edit', '编辑'),
       submenu: [
-        { role: 'undo', label: '撤销' },
-        { role: 'redo', label: '重做' },
+        { role: 'undo', label: desktopText('Undo', '撤销') },
+        { role: 'redo', label: desktopText('Redo', '重做') },
         { type: 'separator' },
-        { role: 'cut', label: '剪切' },
-        { role: 'copy', label: '复制' },
-        { role: 'paste', label: '粘贴' },
-        { role: 'pasteAndMatchStyle', label: '粘贴并匹配样式' },
-        { role: 'selectAll', label: '全选' },
+        { role: 'cut', label: desktopText('Cut', '剪切') },
+        { role: 'copy', label: desktopText('Copy', '复制') },
+        { role: 'paste', label: desktopText('Paste', '粘贴') },
+        { role: 'pasteAndMatchStyle', label: desktopText('Paste and Match Style', '粘贴并匹配样式') },
+        { role: 'selectAll', label: desktopText('Select All', '全选') },
       ],
     },
     {
-      label: '视图',
+      label: desktopText('View', '视图'),
       submenu: [
-        { role: 'resetZoom', label: '实际大小' },
-        { role: 'zoomIn', label: '放大' },
-        { role: 'zoomOut', label: '缩小' },
+        { role: 'resetZoom', label: desktopText('Actual Size', '实际大小') },
+        { role: 'zoomIn', label: desktopText('Zoom In', '放大') },
+        { role: 'zoomOut', label: desktopText('Zoom Out', '缩小') },
         { type: 'separator' },
         {
-          label: '外观',
+          label: desktopText('Appearance', '外观'),
           submenu: [
-            { label: '跟随系统', type: 'radio', checked: desktopColorScheme === 'system', click: () => applyColorScheme('system') },
-            { label: '浅色', type: 'radio', checked: desktopColorScheme === 'light', click: () => applyColorScheme('light') },
-            { label: '深色', type: 'radio', checked: desktopColorScheme === 'dark', click: () => applyColorScheme('dark') },
+            { label: desktopText('System', '跟随系统'), type: 'radio', checked: desktopColorScheme === 'system', click: () => applyColorScheme('system') },
+            { label: desktopText('Light', '浅色'), type: 'radio', checked: desktopColorScheme === 'light', click: () => applyColorScheme('light') },
+            { label: desktopText('Dark', '深色'), type: 'radio', checked: desktopColorScheme === 'dark', click: () => applyColorScheme('dark') },
           ],
         },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: '全屏' },
+        { role: 'togglefullscreen', label: desktopText('Toggle Full Screen', '全屏') },
       ],
     },
     {
-      label: '帮助',
+      label: desktopText('Help', '帮助'),
       submenu: [
-        { label: `关于 ${PRODUCT}`, click: () => showAboutWindow() },
+        { label: desktopText(`About ${PRODUCT}`, `关于 ${PRODUCT}`), click: () => showAboutWindow() },
         { type: 'separator' },
-        { label: '打开日志目录', click: () => revealLogs() },
+        { label: desktopText('Open Logs Folder', '打开日志目录'), click: () => revealLogs() },
         { type: 'separator' },
-        { label: '报告问题…', click: () => void openExternalUrl(ISSUE_TRACKER_URL) },
+        { label: desktopText('Report an Issue…', '报告问题…'), click: () => void openExternalUrl(ISSUE_TRACKER_URL) },
       ],
     },
   );
@@ -1094,19 +1056,19 @@ function attachContextMenu(win) {
   win.webContents.on('context-menu', (_event, params) => {
     const items = [];
     if (params.linkURL) {
-      items.push({ label: '在浏览器中打开链接', click: () => void openExternalUrl(params.linkURL) });
-      items.push({ label: '复制链接地址', click: () => copyToClipboard(params.linkURL) });
+      items.push({ label: desktopText('Open Link in Browser', '在浏览器中打开链接'), click: () => void openExternalUrl(params.linkURL) });
+      items.push({ label: desktopText('Copy Link Address', '复制链接地址'), click: () => copyToClipboard(params.linkURL) });
     }
     if (params.isEditable) {
       items.push(
-        { role: 'cut', label: '剪切', enabled: params.editFlags.canCut },
-        { role: 'copy', label: '复制', enabled: params.editFlags.canCopy },
-        { role: 'paste', label: '粘贴', enabled: params.editFlags.canPaste },
+        { role: 'cut', label: desktopText('Cut', '剪切'), enabled: params.editFlags.canCut },
+        { role: 'copy', label: desktopText('Copy', '复制'), enabled: params.editFlags.canCopy },
+        { role: 'paste', label: desktopText('Paste', '粘贴'), enabled: params.editFlags.canPaste },
         { type: 'separator' },
-        { role: 'selectAll', label: '全选' },
+        { role: 'selectAll', label: desktopText('Select All', '全选') },
       );
     } else if (params.selectionText) {
-      items.push({ role: 'copy', label: '复制' });
+      items.push({ role: 'copy', label: desktopText('Copy', '复制') });
     }
     if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: win });
   });
@@ -1216,7 +1178,7 @@ function productVersion() {
 
 function aboutIconPath() {
   const candidates = app.isPackaged
-    ? [path.join(process.resourcesPath, 'web-ui', 'favicon.ico'), path.join(process.resourcesPath, 'brand', 'logo.svg')]
+    ? [path.join(process.resourcesPath, 'brand', 'logo.png'), path.join(process.resourcesPath, 'web-ui', 'favicon.ico'), path.join(process.resourcesPath, 'brand', 'logo.svg')]
     : [path.join(__dirname, 'build', 'icon.png'), path.join(__dirname, 'build', 'logo.svg')];
   return candidates.find((candidate) => fs.existsSync(candidate));
 }
@@ -1229,7 +1191,7 @@ function configureAboutPanel() {
       applicationName: PRODUCT,
       applicationVersion: version,
       version,
-      copyright: `© ${String(new Date().getFullYear())} AriadneBuddy contributors`,
+      copyright: `© ${String(new Date().getFullYear())} ${desktopText(`${PRODUCT} contributors`, `${PRODUCT} 贡献者`)}`,
     };
     const icon = aboutIconPath();
     if (icon) options.iconPath = icon;
@@ -1276,7 +1238,7 @@ function showAboutWindow() {
     parent: mainWindow ?? undefined,
     modal: mainWindow != null,
     backgroundColor: desktopPaper(),
-    title: `关于 ${PRODUCT}`,
+    title: desktopText(`About ${PRODUCT}`, `关于 ${PRODUCT}`),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -1326,13 +1288,13 @@ function aboutHtml(version) {
        </div>`
     : '';
   return `<!doctype html>
-<html lang="zh-CN" data-color-scheme="${desktopColorScheme}">
+<html lang="${desktopText('en', 'zh-CN')}" data-color-scheme="${desktopColorScheme}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
   <meta name="viewport" content="width=device-width">
   <meta name="color-scheme" content="${desktopColorScheme === 'system' ? 'light dark' : desktopColorScheme}">
-  <title>关于 ${PRODUCT}</title>
+  <title>${desktopText(`About ${PRODUCT}`, `关于 ${PRODUCT}`)}</title>
   <style>
     ${desktopAppearanceCss()}
     ${desktopDisplayFontCss()}
@@ -1377,20 +1339,20 @@ function aboutHtml(version) {
   </style>
 </head>
 <body>
-  <main class="card" aria-label="关于 ${PRODUCT}">
+  <main class="card" aria-label="${desktopText(`About ${PRODUCT}`, `关于 ${PRODUCT}`)}">
     ${emblem}
     <h1>${PRODUCT}</h1>
-    <p class="version">${version ? `版本 ${escapeHtml(version)}` : '桌面工作台'}</p>
-    <p class="tagline">多智能体科学发现工作台</p>
+    <p class="version">${version ? desktopText(`Version ${escapeHtml(version)}`, `版本 ${escapeHtml(version)}`) : desktopText('Desktop workspace', '桌面工作台')}</p>
+    <p class="tagline">${desktopText('Multi-agent scientific discovery workspace', '多智能体科学发现工作台')}</p>
     <div class="brand-rule" aria-hidden="true"></div>
     <div class="divider-meander" aria-hidden="true"></div>
     <div class="actions">
-      <a class="action" href="ariadne-reveal:THIRD_PARTY_NOTICES.md">第三方声明</a>
-      <a class="action" href="ariadne-reveal:SBOM.spdx.json">软件物料清单 (SBOM)</a>
-      <a class="action" href="ariadne-reveal:LICENSE">许可协议</a>
-      <a class="action primary" href="ariadne-close:">关闭</a>
+      <a class="action" href="ariadne-reveal:THIRD_PARTY_NOTICES.md">${desktopText('Third-Party Notices', '第三方声明')}</a>
+      <a class="action" href="ariadne-reveal:SBOM.spdx.json">${desktopText('Software Bill of Materials (SBOM)', '软件物料清单 (SBOM)')}</a>
+      <a class="action" href="ariadne-reveal:LICENSE">${desktopText('License', '许可协议')}</a>
+      <a class="action primary" href="ariadne-close:">${desktopText('Close', '关闭')}</a>
     </div>
-    <p class="copyright">© ${year} AriadneBuddy 贡献者</p>
+    <p class="copyright">© ${year} ${desktopText(`${PRODUCT} contributors`, `${PRODUCT} 贡献者`)}</p>
   </main>
 </body>
 </html>`;
@@ -1398,7 +1360,7 @@ function aboutHtml(version) {
 
 function trayIconPath() {
   const candidates = app.isPackaged
-    ? [path.join(process.resourcesPath, 'web-ui', 'favicon.ico'), path.join(process.resourcesPath, 'brand', 'logo.svg')]
+    ? [path.join(process.resourcesPath, 'brand', 'logo.png'), path.join(process.resourcesPath, 'web-ui', 'favicon.ico'), path.join(process.resourcesPath, 'brand', 'logo.svg')]
     : [path.join(__dirname, 'build', 'icon.png'), path.join(__dirname, 'build', 'logo.svg')];
   return candidates.find((candidate) => fs.existsSync(candidate));
 }
@@ -1408,7 +1370,7 @@ function revealMainWindow() {
     if (serverUrl !== null) {
       void loadAppUrl(serverUrl, serverGeneration);
     } else {
-      showLoading('正在连接科研工作台…');
+      showLoading(desktopText('Connecting to AriadneBuddy…', '正在连接科研工作台…'));
     }
     return;
   }
@@ -1429,18 +1391,23 @@ function createTray() {
     return;
   }
   tray.setToolTip(PRODUCT);
-  if (typeof Menu === 'object' && Menu !== null && typeof Menu.buildFromTemplate === 'function') {
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: `显示 ${PRODUCT}`, click: () => revealMainWindow() },
-      { label: '重启引擎', click: () => void queueServerStart(currentWorkspace) },
-      { type: 'separator' },
-      { label: `退出 ${PRODUCT}`, click: () => app.quit() },
-    ]));
-  }
+  updateTrayMenu();
   tray.on('click', () => revealMainWindow());
   tray.on('error', (error) => {
     console.warn('[ariadne] tray icon error:', error?.message ?? error);
   });
+}
+
+function updateTrayMenu() {
+  if (tray === null) return;
+  if (typeof Menu === 'object' && Menu !== null && typeof Menu.buildFromTemplate === 'function') {
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: desktopText(`Show ${PRODUCT}`, `显示 ${PRODUCT}`), click: () => revealMainWindow() },
+      { label: desktopText('Restart Engine', '重启引擎'), click: () => void queueServerStart(currentWorkspace) },
+      { type: 'separator' },
+      { label: desktopText(`Quit ${PRODUCT}`, `退出 ${PRODUCT}`), click: () => app.quit() },
+    ]));
+  }
 }
 
 function setWindowsAppUserModelId() {
@@ -1511,15 +1478,20 @@ async function evaluateResearchTask(task, server) {
   if (!waiting || previous.waiting) return;
 
   const objective = typeof task.objective === 'string' && task.objective !== '' ? task.objective : task.id;
+  const summary = truncateForNotification(objective);
   const detail = await fetchResearchTaskDetail(task.id, server);
   const failedJob = Array.isArray(detail?.assignments)
     ? detail.assignments.find((assignment) => assignment && assignment.status === 'failed')
     : undefined;
   if (failedJob) {
-    notifyResearch('研究任务执行失败', `${truncateForNotification(objective)}\n某个计算步骤失败，请在 Research Desk 中重试或查看日志。`);
+    const detail = desktopText(
+      'A compute step failed. Retry in Research Desk or open the logs.',
+      '某个计算步骤失败，请在 Research Desk 中重试或查看日志。',
+    );
+    notifyResearch(desktopText('Research task failed', '研究任务执行失败'), `${summary}\n${detail}`);
   } else {
-    const gate = typeof task.waitingReason === 'string' ? researchGateLabel(task.waitingReason) : '等待你的决策';
-    notifyResearch('研究任务等待处理', `${truncateForNotification(objective)}\n${gate}`);
+    const gate = researchGateLabel(task.waitingReason);
+    notifyResearch(desktopText('Research task needs your attention', '研究任务等待处理'), `${summary}\n${gate}`);
   }
 }
 
@@ -1539,15 +1511,15 @@ async function fetchResearchTaskDetail(taskId, server) {
 function researchGateLabel(kind) {
   switch (kind) {
     case 'environment_readiness':
-      return '运行环境尚未就绪，请在 Research Desk 中检查并重试。';
+      return desktopText('The runtime is unavailable. Check the environment in Research Desk and retry.', '运行环境尚未就绪，请在 Research Desk 中检查并重试。');
     case 'afpk_nomination_review':
-      return '候选提名已就绪，等待你的评审。';
+      return desktopText('Candidate nominations are ready for your review.', '候选提名已就绪，等待你的评审。');
     case 'budget_exhausted':
-      return '任务预算已用尽，需要你授权新的研究任务。';
+      return desktopText('The task has reached its budget. Authorize a new research task to continue.', '任务预算已用尽，需要你授权新的研究任务。');
     case 'integrity':
-      return '交接产物校验未通过，需要你处理。';
+      return desktopText('The handoff files failed verification and need your attention.', '交接产物校验未通过，需要你处理。');
     default:
-      return '等待你的决策。';
+      return desktopText('Waiting for your decision.', '等待你的决策。');
   }
 }
 
@@ -1609,15 +1581,31 @@ function isUsableDirectory(directory) {
   }
 }
 
+function isTrustedMainFrame(event) {
+  const frame = event.senderFrame;
+  return frame && event.sender === mainWindow?.webContents && frame === event.sender.mainFrame &&
+    isSameServerOrigin(frame.url);
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
   ipcMain.on('ariadne:color-scheme', (event, scheme) => {
-    const frame = event.senderFrame;
-    if (!frame || event.sender !== mainWindow?.webContents || frame !== event.sender.mainFrame ||
-        !isSameServerOrigin(frame.url) || !isColorScheme(scheme)) return;
-    applyColorScheme(scheme);
+    if (isTrustedMainFrame(event) && isColorScheme(scheme)) applyColorScheme(scheme);
+  });
+  ipcMain.on('ariadne:locale', (event, locale) => {
+    if (isTrustedMainFrame(event) && isDesktopLocale(locale)) applyDesktopLocale(locale);
+  });
+  ipcMain.handle('ariadne:pick-plugin-folder', async (event) => {
+    const win = mainWindow;
+    if (!win || !isTrustedMainFrame(event)) return null;
+    const result = await dialog.showOpenDialog(win, {
+      title: desktopText('Choose Plugin Folder', '选择插件目录'),
+      buttonLabel: desktopText('Select Folder', '选择目录'),
+      properties: ['openDirectory'],
+    });
+    return result.canceled ? null : result.filePaths[0] ?? null;
   });
   app.on('second-instance', () => {
     const win = createMainWindow();
@@ -1634,17 +1622,18 @@ if (!gotLock) {
         );
       }, DESKTOP_SMOKE_TIMEOUT_MS);
     }
+    const settings = loadSettings();
+    desktopLocale = settings.locale ?? 'en';
+    desktopColorScheme = settings.colorScheme ?? 'light';
     configureAboutPanel();
     buildMenu();
-    const settings = loadSettings();
-    desktopColorScheme = settings.colorScheme ?? 'light';
     nativeTheme.themeSource = desktopColorScheme;
     nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(desktopPaper()));
     currentWorkspace = settings.workspaceDir || app.getPath('home');
     setWindowsAppUserModelId();
     createTray();
     startResearchMonitor();
-    showLoading('正在初始化…');
+    showLoading(desktopText('Initializing…', '正在初始化…'));
     void queueServerStart(currentWorkspace);
 
     app.on('activate', () => {
@@ -1652,7 +1641,7 @@ if (!gotLock) {
       if (serverUrl !== null) {
         void loadAppUrl(serverUrl, serverGeneration);
       } else {
-        showLoading('正在连接科研工作台…');
+        showLoading(desktopText('Connecting to AriadneBuddy…', '正在连接科研工作台…'));
       }
     });
   });

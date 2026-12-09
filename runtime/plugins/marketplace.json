@@ -1,0 +1,50 @@
+{
+  "version": "1",
+  "plugins": [
+    {
+      "id": "ariadne-eukaryotic-discovery",
+      "tier": "official",
+      "displayName": "Eukaryotic Discovery",
+      "version": "1.0.0",
+      "description": "Plan clustered, non-clustered, and cross-kingdom eukaryotic natural-product biosynthesis discovery.",
+      "keywords": ["eukaryotic", "biosynthesis", "natural-products", "PKS", "TPS", "symbiosis"],
+      "source": "./eukaryotic-discovery"
+    },
+    {
+      "id": "ariadne-evidence-review",
+      "tier": "official",
+      "displayName": "Evidence Review",
+      "version": "1.0.0",
+      "description": "Check claims against existing analysis reports and their recorded sources.",
+      "keywords": ["evidence", "analysis", "skills"],
+      "source": "./evidence-review"
+    },
+    {
+      "id": "ariadne-reading-notes",
+      "tier": "official",
+      "displayName": "Reading Notes",
+      "version": "1.0.0",
+      "description": "Make source-linked notes from papers and documents already in your project.",
+      "keywords": ["reading", "literature", "skills"],
+      "source": "./reading-notes"
+    },
+    {
+      "id": "nature-skills",
+      "tier": "official",
+      "displayName": "Nature Skills",
+      "version": "1.0.0",
+      "description": "Draft, polish, and check citations for research manuscripts.",
+      "keywords": ["skill-collection", "writing", "citations"],
+      "source": "./nature-skills"
+    },
+    {
+      "id": "deepmind-science-skills",
+      "tier": "official",
+      "displayName": "Google DeepMind Science Skills",
+      "version": "1.0.0",
+      "description": "Search arXiv and OpenAlex for papers and source metadata.",
+      "keywords": ["skill-collection", "literature", "arxiv", "openalex"],
+      "source": "./deepmind-science-skills"
+    }
+  ]
+}

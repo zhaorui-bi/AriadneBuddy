@@ -6,8 +6,15 @@ versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the vendored upstream agent runtime with an Ariadne-native runtime,
+  Web shell, plugin format, provider adapters, and terminal REPL.
+
 ### Added
 
+- Autonomous discovery campaigns with project intake, staged execution, budget
+  limits, decision records, candidate comparison, and Markdown/JSON run reports.
 - A classical parchment-and-aegean appearance layer shared by the chat shell, the
   Research Desk, the desktop splash, and the desktop About panel, built from four
   pigments and engraved ornament.
@@ -16,7 +23,7 @@ versioning.
   AFPK screening tasks.
 - A desktop About panel, persisted window bounds, an engine log, and startup failure
   recovery.
-- Theme, desk, and brand contract checks that run inside `npm run check:repo`.
+- Theme and desk contract checks that run inside `npm run check:repo`.
 - Documentation for the design language, the keyboard contract, the vocabulary, and
   worked artifact examples.
 - `ariadnebuddy tui` as a first-class command, `ariadnebuddy reset` with a printed plan

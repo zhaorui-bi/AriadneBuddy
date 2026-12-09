@@ -1,0 +1,9 @@
+{
+  "name": "nature-skills",
+  "version": "1.0.0",
+  "description": "Draft, polish, and check citations for research manuscripts.",
+  "skills": ["./skills"],
+  "interface": {
+    "displayName": "Nature Skills"
+  }
+}

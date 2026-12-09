@@ -1,0 +1,752 @@
+/* Ariadne visual system for the conversation, project rail, and settings. */
+
+::selection {
+  background: var(--p-selection);
+  color: var(--color-text-strong);
+}
+
+body, .app, .wizard {
+  font-family: var(--font-ui);
+  font-optical-sizing: auto;
+}
+
+.app .con {
+  background: var(--color-bg);
+}
+
+.app .side {
+  --color-text: var(--tb-sidebar-text);
+  --color-text-strong: var(--tb-sidebar-strong);
+  --color-text-muted: var(--tb-sidebar-muted);
+  --color-text-faint: var(--tb-sidebar-faint);
+  --color-line: var(--tb-sidebar-line);
+  --color-hover: var(--tb-sidebar-hover);
+  --color-selected: var(--tb-sidebar-selected);
+  --color-selected-hover: var(--tb-sidebar-selected);
+  --color-bg: var(--tb-sidebar);
+  --color-sidebar-bg: var(--tb-sidebar);
+  --sb-hover: var(--tb-sidebar-hover);
+  --sb-selected: var(--tb-sidebar-selected);
+  background: var(--tb-sidebar);
+  color: var(--tb-sidebar-text);
+}
+
+.app .side .col,
+.side .side-footer {
+  border-color: var(--tb-sidebar-line);
+}
+
+.side .ch {
+  min-height: var(--workspace-toolbar-height);
+  padding-block: 7px;
+  border-block-end: 1px solid var(--color-line);
+}
+
+.side .ch-brand {
+  gap: 0.55rem;
+}
+
+.side .ch-logo {
+  width: 34px;
+  height: 34px;
+}
+
+.side .ch-name {
+  color: var(--tb-sidebar-strong);
+  font-family: var(--workspace-heading-font);
+  font-size: 1.32rem;
+  font-weight: 600;
+}
+
+.side .sidebar-actions {
+  padding-block: 12px 8px;
+}
+
+.side .btn-new-chat {
+  min-height: var(--workspace-button-height);
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-radius);
+  background: var(--tb-sidebar-hover);
+  color: var(--tb-sidebar-strong);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.side .btn-new-chat:not(:disabled):hover {
+  border-color: var(--color-line-strong);
+  background: var(--tb-sidebar-selected);
+}
+
+.ariadne-session-back:hover { background: var(--color-hover); }
+
+.ariadne-session-back:focus-visible,
+.ariadne-session-row:focus-visible,
+.ariadne-session-archive summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.ariadne-session-list[hidden],
+.ariadne-session-rows[hidden],
+.ariadne-session-archive[hidden],
+.ariadne-session-failure[hidden] { display: none; }
+
+.ariadne-session-rows {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ariadne-session-row {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--workspace-radius);
+  border-inline-start: 2px solid transparent;
+  color: var(--color-text-strong);
+  font: 550 0.8125rem / 1.35 var(--font-ui);
+  text-decoration: none;
+}
+
+.ariadne-session-row:hover,
+.side .search:hover,
+.side .sessions .se:hover,
+.side .ws-dir:hover { background: var(--tb-sidebar-hover); }
+
+.ariadne-session-row[aria-current="page"],
+.side .sessions .se.on,
+.side .ws-dir.on {
+  background: var(--tb-sidebar-selected);
+  color: var(--tb-sidebar-selected-text);
+}
+
+.ariadne-session-row[aria-current="page"] { border-inline-start-color: var(--color-accent); }
+
+.app:has(.ariadne-session-pane) .side .sessions .se.on:not(:hover) {
+  background: transparent;
+  color: inherit;
+}
+
+.ariadne-session-title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ariadne-session-status,
+.ariadne-session-archive summary {
+  color: var(--color-text-muted);
+  font: 550 0.75rem / 1.3 var(--font-ui);
+}
+
+.ariadne-session-archive summary { padding: 0.45rem 0.55rem; cursor: pointer; }
+.ariadne-session-archive { margin-bottom: 0.3rem; }
+
+.ariadne-capabilities-entry,
+.ariadne-programs-entry {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.44rem 0.55rem;
+  border: 0;
+  border-radius: var(--workspace-radius);
+  color: var(--color-text-muted);
+  background: transparent;
+  font: 550 0.875rem / 1.3 var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ariadne-capabilities-entry::before,
+.ariadne-programs-entry::before {
+  content: "";
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 0.16rem;
+  background:
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+
+.ariadne-capabilities-entry:hover,
+.ariadne-capabilities-entry[aria-expanded="true"],
+.ariadne-programs-entry:hover,
+.ariadne-programs-entry[aria-expanded="true"] {
+  color: var(--color-text-strong);
+  background: var(--color-hover);
+}
+
+.ariadne-capabilities-entry:focus-visible,
+.ariadne-programs-entry:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+.app > .con:has(> :is(.ariadne-session-pane, .ariadne-capabilities-pane, .ariadne-programs-pane)) { position: relative; }
+.app > .con:has(> .ariadne-session-pane) > :not(.ariadne-session-pane, .ariadne-capabilities-pane, .ariadne-programs-pane),
+.app > .con:has(> .ariadne-capabilities-pane) > :not(.ariadne-capabilities-pane),
+.app > .con:has(> .ariadne-programs-pane) > :not(.ariadne-programs-pane) { visibility: hidden; }
+
+.ariadne-capabilities-pane,
+.ariadne-programs-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--color-bg);
+}
+
+.ariadne-capabilities-frame,
+.ariadne-programs-frame { display: block; width: 100%; height: 100%; border: 0; }
+
+.ariadne-session-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  background: var(--color-bg);
+}
+
+.ariadne-session-toolbar {
+  display: flex;
+  align-items: center;
+  min-height: var(--workspace-toolbar-height);
+  padding: 0.3rem 3.2rem 0.3rem 0.75rem;
+  border-block-end: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+
+.ariadne-session-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: min(23rem, 100%);
+  min-height: 2rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-radius);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: 550 0.8125rem / 1.35 var(--font-ui);
+}
+
+.ariadne-session-tab-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ariadne-session-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--workspace-radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 400 1rem / 1 var(--font-ui);
+  cursor: pointer;
+}
+
+.ariadne-session-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+}
+
+/* An open human gate is the one thing a session row is allowed to say in
+   colour: terracotta, the vessel awaiting a hand. */
+.ariadne-session-attention {
+  justify-self: start;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--color-terracotta-bd);
+  border-radius: var(--radius-sm);
+  background: var(--color-terracotta-soft);
+  color: var(--color-terracotta);
+  font: 650 0.6875rem / 1.35 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+
+/* An honest failure: the list says it could not be read, and offers the
+   retry, instead of quietly showing yesterday's rows. */
+.ariadne-session-failure {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  border-inline-start: 2px solid var(--color-terracotta);
+  border-radius: var(--radius-sm);
+  background: var(--color-terracotta-soft);
+  color: var(--color-text);
+  font: 400 0.75rem / 1.4 var(--font-ui);
+}
+
+.ariadne-session-failure-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ariadne-session-retry {
+  flex: none;
+  min-height: 1.6rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-terracotta-bd);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  font: 650 0.6875rem / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.ariadne-session-retry:hover { border-color: var(--color-terracotta); }
+
+.ariadne-session-retry:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.side .search,
+.side .sessions .se,
+.side .ws-dir,
+.side .done-gh {
+  border-radius: var(--workspace-radius);
+}
+
+.side .side-section-label,
+.side .pinned-label {
+  color: var(--tb-sidebar-muted);
+  font-variant: small-caps;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+
+.side .side-footer {
+  min-height: 46px;
+  padding-block: 6px;
+  background: var(--tb-sidebar);
+}
+
+.con .chat-header,
+.session-admin .sa-head,
+.panel-tab-bar {
+  background: var(--color-surface-raised);
+  border-bottom-color: var(--color-line);
+}
+
+.con .chat-header {
+  background: var(--color-bg);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.chat-header .ch-ws,
+.chat-header .ch-ses {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.chat-header .ch-ses {
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.chat-header .ch-sep {
+  color: var(--color-text-muted);
+}
+
+.chat .u-bub {
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--workspace-radius) + 2px);
+  background: var(--color-user-bubble-bg);
+}
+
+.chat .a-msg .msg,
+.chat .tf-body-inner .msg {
+  line-height: 1.65;
+}
+
+.chat .think,
+.chat .tool-line,
+.chat .activity-run,
+.chat .turn-files {
+  border-color: var(--color-line);
+}
+
+.markstream-vue :is(h1, h2, h3),
+.md :is(h1, h2, h3) {
+  font-family: var(--workspace-heading-font);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.markstream-vue blockquote,
+.md blockquote {
+  border-color: var(--color-accent);
+  border-inline-start: var(--workspace-rule);
+}
+
+/* Inscriptions are set in the editorial serif, not the interface sans. */
+.md blockquote {
+  font-family: var(--font-editorial);
+}
+
+/* Column heads on a marble table are engraved, not typeset. */
+.md table th {
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+.msg-time, .srow .time {
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-dock .composer-card {
+  border-color: var(--color-composer-line);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-xs);
+}
+
+.chat-dock .composer-card:focus-within {
+  box-shadow: var(--p-focus-ring);
+}
+
+.chat-dock .model-pill {
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-radius);
+  background: var(--color-surface);
+}
+
+.ui-button.ui-button--primary,
+.chat-dock .ui-button--inverted:not(:disabled) {
+  border-color: var(--tb-action);
+  background: var(--tb-action);
+  color: var(--color-text-on-accent);
+}
+
+.ui-button.ui-button--primary:not(:disabled):hover,
+.chat-dock .ui-button--inverted:not(:disabled):hover {
+  border-color: var(--tb-action-hover);
+  background: var(--tb-action-hover);
+}
+
+.ui-dialog.ui-dialog,
+.ui-menu.ui-menu,
+.ui-select__menu.ui-select__menu,
+.sm-picker__menu.sm-picker__menu,
+.sm-picker__flyout.sm-picker__flyout {
+  border-color: var(--color-line);
+  background: var(--color-surface-raised);
+}
+
+.ui-dialog.ui-dialog {
+  border-block-start: var(--workspace-rule);
+  border-radius: var(--workspace-panel-radius);
+}
+
+.ui-dialog .ui-dialog__head,
+.settings-tabs-header {
+  border-block-end: var(--workspace-rule);
+}
+
+.ui-dialog .ui-dialog__title,
+.settings-dialog-title {
+  font-family: var(--workspace-heading-font);
+  font-size: 1.4rem;
+  font-weight: 650;
+}
+
+.settings-tabs {
+  background: var(--color-sidebar-bg);
+}
+
+.settings-region {
+  background: var(--color-surface-raised);
+}
+
+.settings-region .settings-group,
+.settings-region .setting-card,
+.pp-group {
+  border-color: var(--color-line);
+  border-radius: var(--workspace-panel-radius);
+  background: var(--color-surface);
+}
+
+.settings-tabs .tab.on {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.chat .chat-empty::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  color: var(--color-text-strong);
+  background-color: currentColor;
+  mask: url("/ariadne-logo.svg") center / contain no-repeat;
+}
+
+.con .empty-hint:has(.wordmark) {
+  position: relative;
+}
+
+.ariadne-hero-columns {
+  position: absolute;
+  inset-block-start: 0.85rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  width: min(17rem, calc(100vw - 3rem));
+  pointer-events: none;
+}
+
+.ariadne-hero-columns .workspace-column {
+  --column-width: 1rem;
+  --column-height: 4.25rem;
+}
+
+.con .empty-hint:not(:has(.wordmark)) .ariadne-hero-columns {
+  display: none;
+}
+
+.wordmark {
+  max-width: 258px;
+  color: var(--color-text-strong);
+}
+
+.wordmark .tb-wordmark-title {
+  font-family: var(--workspace-heading-font) !important;
+  font-weight: 600 !important;
+}
+
+.gload, body .wizard {
+  background: var(--color-bg);
+}
+
+.gload-box::before {
+  display: none;
+}
+
+.gload-box .gload-logo {
+  width: 110px;
+}
+
+.wizard .wiz-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.wizard .wiz-sub {
+  color: var(--color-text-muted);
+}
+
+.wizard .opt-card {
+  border-color: var(--color-line);
+  background: var(--color-surface-raised);
+}
+
+.wizard .opt-card:hover,
+.wizard .opt-card.selected {
+  border-color: var(--color-accent);
+}
+
+.wizard .opt-card.selected {
+  background: var(--color-accent-soft);
+}
+
+.wizard :is(.tp-light, .tp-half-light) { color-scheme: light; }
+.wizard :is(.tp-dark, .tp-half-dark) { color-scheme: dark; }
+.wizard :is(.tp-light, .tp-half-light, .tp-dark, .tp-half-dark) { background: var(--tb-paper); }
+.wizard :is(.tp-light, .tp-half-light, .tp-dark, .tp-half-dark) .tp-side { background: var(--tb-sidebar); }
+
+.ariadne-logo { color: var(--color-text-strong); }
+
+/* Account surfaces specific to the upstream managed provider are hidden. */
+.brand-logo,
+.mascot-peek,
+.ws-mascot,
+.side-footer-account,
+.acct-profile,
+.mpv-row-login,
+.pp-login-tag,
+.server-auth-hint,
+.nb-cards,
+.ap-catalog {
+  display: none !important;
+}
+
+/* --- Entablature ------------------------------------------------------ */
+
+/* The meander band .workspace-frieze already draws, lifted into a token so
+   every shell surface can carry a real frieze without new markup. The
+   layers are identical to the motif primitive: engraved ink, never colour. */
+:root {
+  --ariadne-frieze-band:
+    linear-gradient(90deg, transparent 4px, var(--color-rule-frieze) 4px 24px, transparent 24px) 0 1px / 28px 1px repeat-x,
+    linear-gradient(90deg, transparent 4px, var(--color-rule-frieze) 4px 5px, transparent 5px) 0 2px / 28px 7px repeat-x,
+    linear-gradient(90deg, transparent 23px, var(--color-rule-frieze) 23px 24px, transparent 24px) 0 2px / 28px 8px repeat-x,
+    linear-gradient(90deg, transparent 10px, var(--color-rule-frieze) 10px 24px, transparent 24px) 0 9px / 28px 1px repeat-x,
+    linear-gradient(90deg, transparent 10px, var(--color-rule-frieze) 10px 11px, transparent 11px) 0 5px / 28px 4px repeat-x,
+    linear-gradient(90deg, transparent 10px, var(--color-rule-frieze) 10px 18px, transparent 18px) 0 5px / 28px 1px repeat-x,
+    linear-gradient(90deg, var(--color-rule-frieze) 0 5px, transparent 5px 23px, var(--color-rule-frieze) 23px) 0 10px / 28px 1px repeat-x;
+}
+
+/* Architrave: the frieze runs along the foot of the conversation header,
+   sitting on the hairline that already closes it. */
+.con .chat-header { position: relative; }
+
+.con .chat-header::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 11px;
+  background: var(--ariadne-frieze-band);
+  content: "";
+  pointer-events: none;
+}
+
+/* Frieze crowning the composer, above the card and clear of the dock veil. */
+.chat-dock .composer-card::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  height: 11px;
+  background: var(--ariadne-frieze-band);
+  content: "";
+  pointer-events: none;
+}
+
+/* Frieze under the settings rail's title, above the double rule. */
+.settings-tabs-header { position: relative; }
+
+.settings-tabs-header::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 11px;
+  background: var(--ariadne-frieze-band);
+  content: "";
+  pointer-events: none;
+}
+
+/* Meander seam closing the project rail, above its footer. The band takes
+   the place of the upstream scroll seam: an engraved rule reads the
+   boundary just as clearly and never needs a transition. */
+.side .side-footer::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  height: 11px;
+  background: var(--ariadne-frieze-band);
+  content: "";
+  pointer-events: none;
+}
+
+/* --- Small-caps furniture -------------------------------------------- */
+
+/* Rail labels and settings group headings are engraved capitals, the way a
+   stele captions its own fields. */
+.settings-region :is(.sec-title, .group-title, .pp-group-title) {
+  font-variant: small-caps;
+  letter-spacing: .08em;
+}
+
+/* The settings rail's brand slot carries the mark; the onboarding wizard's
+   brand slot carries it above the welcome title. Both are engraved ink on
+   the marble ground, so neither competes with the single brand accent. */
+.settings-tabs-header::before,
+.wizard .wiz-step::before {
+  content: "";
+  display: block;
+  flex: none;
+  color: var(--color-text-strong);
+  background-color: currentColor;
+  mask: url("/ariadne-logo.svg") center / contain no-repeat;
+}
+
+.settings-tabs-header::before {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-inline-end: 0.55rem;
+}
+
+.wizard .wiz-step::before {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0 auto 1.1rem;
+}
+
+/* --- Cut geometry ----------------------------------------------------- */
+
+/* Nothing on the composer or the rail is pill-shaped any more; the only
+   true circles left are the medallion and the avatar. */
+.chat-dock .model-pill,
+.chat-dock .model-pill::after {
+  border-radius: var(--radius-sm);
+}
+
+.settings-tabs .settings-tab-list .tab {
+  border-radius: var(--radius-sm);
+}
+
+.ws-chip {
+  border-radius: var(--radius-sm);
+}
+
+/* --- Shared application surfaces ------------------------------------- */
+
+/* The plan-usage and quota cards belong to the upstream managed provider.
+   .sec is the wrapper the plan cards render into, so hiding it removes the
+   card without touching the settings groups that share the class. */
+.sec:has(> .pu-group),
+.user-menu-usage {
+  display: none !important;
+}
+
+/* The starred-model marker uses faint ink. */
+.md-star {
+  color: var(--color-text-faint) !important;
+}
+
+/* Mascot and brand slots keep their footprint — the layout must not shift
+   when the upstream artwork is removed — but they carry an engraved band
+   instead of a character. */
+.mascot-peek,
+.ws-mascot {
+  display: block;
+  padding-block-start: 25px;
+  background: var(--ariadne-frieze-band);
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
+.mascot-peek :is(path, rect, circle, ellipse, polygon, g) { display: none; }
+
+@media (max-width: 640px) {
+  :root {
+    --workspace-toolbar-height: 3.25rem;
+  }
+
+  .ariadne-hero-columns .workspace-column {
+    --column-width: 0.85rem;
+    --column-height: 3.6rem;
+  }
+
+  .ariadne-session-toolbar { min-height: 2.5rem; padding-inline-end: 0.75rem; }
+}

@@ -3,7 +3,8 @@
 [English](../SCIENTIFIC_WORKFLOWS.md) | 简体中文
 
 AriadneBuddy 以「提名请求」为工作单元，围绕 Ariadne 确定性引擎与六位
-专家型智能体角色，把领域专家知识沉淀为可执行、可审计的科学闭环。
+专家型智能体角色，把真核生物天然产物生物合成知识沉淀为可执行、可审计的科学闭环。
+动物与海洋无脊椎动物是首要场景，覆盖成簇核心酶、非簇后修饰酶和跨界共生途径。
 
 ## 六位专家角色
 
@@ -16,11 +17,18 @@ AriadneBuddy 以「提名请求」为工作单元，围绕 Ariadne 确定性引�
 
 每条回复声明其角色；引擎证据、规则结果与模型综合始终分开标注。
 
+## 发现计划
+
+计算前先确定主要问题属于成簇核心酶、非簇后修饰、跨界共生、普查挖掘还是机制验证。
+可选的 `discovery_profile` 记录生物体、化合物类别、目标产物、酶角色、途径类型、
+来源区室和验证终点；可选的 `evidence_plan` 将序列语义、结构、基因组上下文、
+跨界来源、实验和反证分开。详见[研究发现计划](./DISCOVERY_PROGRAMS.md)。
+
 ## 闭环阶段契约
 
 | 阶段 | 归属 | 产物契约 |
 | --- | --- | --- |
-| 文献 | 智能体 | `{sources: [{title, doi?, note}], findings: [..], gaps: [..]}` |
+| 文献 | 智能体 | `{sources: [{title, doi?, note}], findings: [..], gaps: [..], discovery_profile?: {...}, evidence_plan?: {...}}` |
 | 假说 | 智能体 | `{hypotheses: [{id?, statement, rationale, prediction}]}` → 人审 |
 | 途径 | 智能体 | `{substrate?, product, steps: [{transformation, enzyme_class}], enzyme_slots?}` |
 | 发现 | 引擎 | pyhmmer 最佳命中检索；`artifacts.proteins` 候选 FASTA + 命中表 |

@@ -1,0 +1,9 @@
+{
+  "name": "ariadne-reading-notes",
+  "version": "1.0.0",
+  "description": "Make source-linked notes from papers and documents already in your project.",
+  "skills": ["./skills"],
+  "interface": {
+    "displayName": "Reading Notes"
+  }
+}

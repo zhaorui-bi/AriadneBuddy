@@ -1,0 +1,9 @@
+{
+  "name": "ariadne-eukaryotic-discovery",
+  "version": "1.0.0",
+  "description": "Plan eukaryotic natural-product biosynthesis discovery across clustered, non-clustered, and cross-kingdom pathways.",
+  "skills": ["./skills"],
+  "interface": {
+    "displayName": "Eukaryotic Discovery"
+  }
+}

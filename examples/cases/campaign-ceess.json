@@ -1,0 +1,27 @@
+{
+  "name": "Coral CeeSs discovery campaign",
+  "organism": "Antillogorgia elisabethae",
+  "taxonomicScope": "animal host; potential algal symbionts",
+  "compoundClass": "cembrene-class diterpenes",
+  "targetProduct": "cembrene A",
+  "enzymeRole": "terpene synthase",
+  "pathwayType": "clustered",
+  "sourceCompartments": ["host"],
+  "inputProteins": ["input/all_tps.fasta"],
+  "queryHmm": "input/query.hmm",
+  "referenceDir": "input/references",
+  "sources": [
+    {
+      "title": "Identification of Cembrene Synthases Uncovers Polyphyletic Origins of 14-Membered Carbocyclic Cembranoids Biosynthesis in Corals",
+      "doi": "10.1021/acs.jnatprod.6c00686",
+      "note": "Published CeeSs discovery and validation context."
+    }
+  ],
+  "validationEndpoint": "heterologous expression and product confirmation",
+  "autoApprove": true,
+  "allowEsmWaiver": true,
+  "budget": {
+    "maxJobs": 6,
+    "maxWallMinutes": 60
+  }
+}

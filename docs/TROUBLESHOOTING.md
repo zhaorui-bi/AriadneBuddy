@@ -13,8 +13,8 @@ configuration without running the full doctor.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `pnpm install` fails on the Node version | `engine-strict` in `.npmrc` pins the floor | use Node ≥ 24.15 (`.nvmrc` is 24.15.0) |
-| `Web UI assets missing` from doctor | `web-ui/` was never generated | `npm run sync:web`, or the full `npm run setup` |
+| `npm ci` fails on the Node version | the package requires Node ≥ 24.15 | use Node ≥ 24.15 |
+| `Web UI assets missing` from doctor | `runtime/web` assets were not synchronized | `npm run build:web`, or the full `npm run build` |
 | onboarding exits 1 with "No default model is configured" | setup finished without a provider | run the printed `ariadnebuddy onboard --provider <id> --api-key-env <VAR>` |
 | `--api-key` rejected together with `--api-key-env` | the two forms are mutually exclusive | pick one; `--api-key-env` keeps the key out of `config.toml` |
 | `--ariadne-command` rejected together with `--ariadne-repo` | the two backend forms are mutually exclusive | pick one |
@@ -69,8 +69,8 @@ configuration without running the full doctor.
 
 ```bash
 npm run typecheck && npm test && npm run test:adapter
-node engine/apps/ariadne-buddy/scripts/smoke-mcp.mjs
-node engine/apps/ariadne-buddy/scripts/smoke-research.mjs
-node engine/apps/ariadne-buddy/scripts/smoke-web.mjs
-npm run check:repo      # repository, theme, desk, and brand-leftover contracts
+node runtime/scripts/smoke-mcp.mjs
+node runtime/scripts/smoke-research.mjs
+node runtime/scripts/smoke-web.mjs
+npm run check:repo      # repository, theme, and desk contracts
 ```

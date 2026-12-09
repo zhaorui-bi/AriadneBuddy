@@ -44,9 +44,12 @@ try {
     'harness/dist/cli.mjs',
     'harness/dist/mcp-server.mjs',
     'harness/dist/job-runner.mjs',
-    'harness/dist/search-worker.mjs',
     'harness/skills/ariadne/SKILL.md',
     'harness/skills/ariadne-campaign/SKILL.md',
+    'harness/plugins/marketplace.json',
+    'harness/plugins/nature-skills/ariadne.plugin.json',
+    'harness/plugins/deepmind-science-skills/ariadne.plugin.json',
+    'harness/plugins/eukaryotic-discovery/ariadne.plugin.json',
     'harness/backend/ariadne_cli.py',
     'harness/backend/afpk_ks.py',
     'harness/backend/afpk_finder_runner.py',
@@ -56,12 +59,21 @@ try {
     'web-ui/research-desk.html',
     'web-ui/research-desk.css',
     'web-ui/research-desk.js',
-    'web-ui/research-launcher.js',
+    'web-ui/programs.html',
+    'web-ui/programs.css',
+    'web-ui/programs.js',
+    'web-ui/campaigns.html',
+    'web-ui/campaigns.css',
+    'web-ui/campaigns.js',
+    'web-ui/app.js',
+    'web-ui/styles.css',
+    'web-ui/capabilities.html',
+    'web-ui/capabilities.css',
+    'web-ui/capabilities.js',
     'web-ui/assets/ariadne-appearance.css',
     'brand/appearance.css',
     'brand/logo.svg',
     'licenses/ARIADNE_BUDDY_LICENSE',
-    'licenses/KIMI_CODE_LICENSE',
     'licenses/ARIADNE_UPSTREAM_LICENSE',
     'licenses/THIRD_PARTY_NOTICES.md',
     'licenses/SBOM.spdx.json',
@@ -72,7 +84,7 @@ try {
   }
   assertPackagedVersions(resources, productVersion);
   assertSameFile(
-    path.join(root, 'engine/apps/ariadne-buddy/theme/appearance.css'),
+    path.join(root, 'runtime/theme/appearance.css'),
     path.join(resources, 'brand/appearance.css'),
     'packaged desktop palette',
   );
@@ -99,13 +111,11 @@ try {
     '--disable-gpu',
   ];
   const launch = launchCommand(executable, args);
+  const desktopEnv = { ...process.env, ARIADNE_DEBUG: '0' };
+  delete desktopEnv.ELECTRON_RUN_AS_NODE;
   child = spawn(launch.command, launch.args, {
     cwd: temporaryRoot,
-    env: {
-      ...process.env,
-      KIMI_LOG_LEVEL: 'off',
-      ARIADNE_DEBUG: '0',
-    },
+    env: desktopEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
@@ -131,7 +141,7 @@ try {
   const research = spawnSync(
     executable,
     [
-      path.join(root, 'engine/apps/ariadne-buddy/scripts/smoke-research.mjs'),
+      path.join(root, 'runtime/scripts/smoke-research.mjs'),
       path.join(resources, 'harness/dist/cli.mjs'),
     ],
     {
@@ -297,14 +307,19 @@ function redact(text) {
 
 async function verifyDesktopStartupOutput() {
   const splashProbe = createStartupProbe();
+  assert.equal(splashProbe.app.getName(), 'AriadneBuddy');
+  assert.equal(splashProbe.app.getPath('userData'), path.join(os.tmpdir(), 'ariadne-buddy'));
   const lightSplash = splashProbe.splash('light');
+  assert.match(lightSplash, /<html lang="en"/);
   assert.match(lightSplash, /data-color-scheme="light"/);
-  assert.match(lightSplash, /科学发现工作台/);
-  assert.match(lightSplash, /正在启动科研工作台/);
+  assert.match(lightSplash, /Scientific discovery workspace/);
+  assert.match(lightSplash, /Starting AriadneBuddy/);
   assert.match(lightSplash, /--tb-paper: light-dark\(#fbfbfa, #171717\)/);
   assert.doesNotMatch(lightSplash, /水处理|water treatment/i);
   assert.match(splashProbe.splash('dark'), /data-color-scheme="dark"/);
   assert.match(splashProbe.splash('system'), /data-color-scheme="system"/);
+  assert.match(splashProbe.splash('light', 'zh'), /<html lang="zh-CN"/);
+  assert.match(splashProbe.splash('light', 'zh'), /正在启动科研工作台/);
 
   const url = 'http://127.0.0.1:58627/#token=desktop-startup-test-token';
   const readyLine = `  Local:    ${url}\n`;
@@ -343,13 +358,20 @@ function createStartupProbe() {
   const loaded = [];
   const logs = [];
   const nativeRequire = createRequire(path.join(root, 'main.js'));
+  const paths = new Map();
+  const profileDir = path.join(os.tmpdir(), 'ariadne-buddy');
+  let appName;
   const app = {
-    setName() {},
-    getPath: () => os.tmpdir(),
+    setName: (name) => { appName = name; },
+    getName: () => appName,
+    setPath: (name, value) => paths.set(name, value),
+    getPath: (name) => paths.get(name) ?? os.tmpdir(),
+    commandLine: { getSwitchValue: () => '' },
     requestSingleInstanceLock: () => false,
     quit() {},
     isPackaged: false,
   };
+  const fs = nativeRequire('node:fs');
   const probe = runInNewContext(
     `${readFileSync(path.join(root, 'main.js'), 'utf8')}
       const renderSplash = showLoading;
@@ -364,10 +386,11 @@ function createStartupProbe() {
       ({
         start: () => startServer(testDirectory, 0),
         url: () => serverUrl,
-        splash: (scheme) => {
+        splash: (scheme, locale = 'en') => {
           desktopColorScheme = scheme;
+          desktopLocale = locale;
           createMainWindow = () => ({ loadURL: async () => {} });
-          renderSplash('正在启动科研工作台…');
+          renderSplash(desktopText('Starting AriadneBuddy…', '正在启动科研工作台…'));
           return decodeURIComponent(loadingUrl.slice(loadingUrl.indexOf(',') + 1));
         },
       });`,
@@ -377,7 +400,9 @@ function createStartupProbe() {
           ? { app }
           : name === 'node:child_process'
             ? { spawn: () => child }
-            : nativeRequire(name),
+            : name === 'node:fs'
+              ? { ...fs, mkdirSync: (dir, options) => dir === profileDir ? undefined : fs.mkdirSync(dir, options) }
+              : nativeRequire(name),
       __dirname: root,
       process: {
         argv: [],
@@ -394,5 +419,5 @@ function createStartupProbe() {
     },
     { filename: 'desktop-startup-probe.js' },
   );
-  return { ...probe, child, failures, loaded, logs };
+  return { ...probe, app, child, failures, loaded, logs };
 }

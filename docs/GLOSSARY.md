@@ -104,7 +104,6 @@ reaches the human.
 | `--json` | `run` output mode: one structured JSON envelope on stdout |
 | `--probe` | `doctor` runs `health --json` against the configured Ariadne backend |
 | `--probe-model` | `doctor` makes a minimal round-trip against the model provider; reports as skipped when absent |
-| `--no-telemetry` | global flag setting `KIMI_DISABLE_TELEMETRY=1` for `run`, `chat`, and `web` |
 | `config show` | prints the effective provider, model, backend, skill directories, and MCP registration |
 | `reset` | prints a deletion plan; removes nothing until `--yes` is passed |
 | `--keep-jobs` | `reset` preserves the research job storage directory |

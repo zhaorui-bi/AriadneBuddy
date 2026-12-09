@@ -12,10 +12,10 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$SOURCE")" && pwd)
 ROOT=$(dirname "$SCRIPT_DIR")
-CLI=$ROOT/engine/apps/ariadne-buddy/dist/cli.mjs
+CLI=$ROOT/runtime/dist/cli.mjs
 
 if [ ! -f "$CLI" ]; then
-  echo "ariadnebuddy: engine not built ($CLI missing)" >&2
+  echo "ariadnebuddy: runtime not built ($CLI missing)" >&2
   echo "run: cd $ROOT && npm run setup" >&2
   exit 1
 fi

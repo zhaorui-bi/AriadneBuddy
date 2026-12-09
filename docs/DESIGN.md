@@ -3,7 +3,7 @@
 English | [简体中文](./zh-CN/DESIGN.md)
 
 The AriadneBuddy interface is built from one shared appearance layer,
-[`engine/apps/ariadne-buddy/theme/appearance.css`](../engine/apps/ariadne-buddy/theme/appearance.css).
+[`runtime/theme/appearance.css`](../runtime/theme/appearance.css).
 That file is the single source of colour, geometry, and ornament for the chat shell, the
 Research Desk, the desktop splash, and the desktop About panel. This document names every
 token and primitive it declares and states where each one may appear.
@@ -238,5 +238,4 @@ repeats the table header on each page, and drops the Greek-key frieze.
 - `check-desk-contract.mjs` — every rendered desk label resolves in both locales, the
   structural hooks exist, and the print, `prefers-reduced-motion`, and `forced-colors`
   blocks are present.
-- `check-brand-leftovers.mjs` — no upstream product name, theme label, or brand blue
-  survives branding.
+- The repository check rejects obsolete vendored engine paths and runtime data.

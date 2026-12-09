@@ -4,7 +4,7 @@
   AriadneBuddy
 </h1>
 
-<p align="center">A multi-agent research workbench for animal natural product discovery.</p>
+<p align="center">A multi-agent intelligent workbench for eukaryotic natural-product biosynthesis discovery.</p>
 
 <p align="center">
   <a href="#research-framework">Framework</a> &nbsp;·&nbsp;
@@ -18,7 +18,7 @@
 
 ## <img src="./docs/images/icons/discovery.svg" width="22" height="22" alt="" align="top">Overview
 
-AriadneBuddy follows a research question from literature review and hypothesis development to computational candidate nomination and researcher-led validation. It coordinates expert roles through Chat and calls the external Ariadne engines for screening scores and classifications. Researchers review the evidence at explicit checkpoints and decide whether experimental results support a handoff or another round of investigation. [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md)
+AriadneBuddy follows a eukaryotic biosynthesis question from an auditable discovery brief and literature review through sequence–structure screening, computational nomination, and researcher-led validation. Animal and marine invertebrate pathways are the first-class use case, including clustered PKS/TPS core enzymes, non-clustered post-modification enzymes, and host–symbiont pathways. Researchers review evidence at explicit checkpoints and decide whether results support a handoff or another investigation round. [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md) · [Discovery programs](./docs/DISCOVERY_PROGRAMS.md)
 
 The scientific foundation is **Ariadne**, the platform used in the published study of cembrene synthases in corals. [Ariadne engine](https://github.com/zhaorui-bi/Ariadne) · [Wang et al., *Journal of Natural Products* (2026)](https://doi.org/10.1021/acs.jnatprod.6c00686)
 
@@ -28,15 +28,16 @@ The scientific foundation is **Ariadne**, the platform used in the published stu
   <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy framework with three panels. Research inputs enter Chat and a coordinator. Plugins can bundle Skills and MCP servers. Computational nomination leads to researcher review, experiments, and validation, with an approved feedback path or a verified handoff." width="900"></a>
 </p>
 
-**Figure 1.** Scientific coordination, deterministic computation, and human review in one auditable research loop. The dashed arrow marks researcher-approved iteration.
+**Figure 1.** Scientific coordination, deterministic computation, and human review in one auditable research loop. The dashed arrow marks researcher-approved iteration. The product roadmap moves from auditable batch mining to sequence–structure dual-channel screening and then to a computation–experiment discovery loop.
 
 | Layer | Role in the workflow | Evidence retained |
 | --- | --- | --- |
-| **Expert roles** | Review literature, develop testable hypotheses, and reconstruct candidate pathways. Plugins can bundle reusable Skills and MCP tool connections. | Cited sources, hypotheses, and stage artifacts |
+| **Expert roles** | Build discovery briefs, review literature, develop testable hypotheses, and reconstruct clustered, non-clustered, or cross-kingdom pathways. Plugins can bundle reusable Skills and MCP tool connections. | Cited sources, discovery profiles, evidence plans, hypotheses, and stage artifacts |
 | **Deterministic engines** | Run HMM retrieval, ESM2 semantic scoring, and feature-space structure retrieval. Audit the evidence behind nominated candidates. | Scores, shortlist, and SHA-256 run manifests |
+| **Table analysis** | Validate local CSV or TSV inputs with `ariadne_analyze_table`. | Descriptive statistics and reports |
 | **Researcher review** | Review nominations, record experimental results, and decide whether to iterate or conclude. | Review decisions and validation records |
 
-The same research controller serves the desktop app, local Web, and command line. [Architecture](./docs/ARCHITECTURE.md) · [Research task lifecycle](./docs/RESEARCH_TASKS.md)
+The same research controller serves the desktop app, local Web, and command line. **Campaigns** add an autonomous runner with project intake, staged execution, budget limits, decision records, candidate comparison, and a final run report. [Architecture](./docs/ARCHITECTURE.md) · [Research task lifecycle](./docs/RESEARCH_TASKS.md) · [Campaign Runner](./docs/CAMPAIGN_RUNNER.md)
 
 ## <img src="./docs/images/icons/flask.svg" width="22" height="22" alt="" align="top">Research cases
 
@@ -65,14 +66,14 @@ Use `npm start` for the desktop app, or run `./bin/ariadnebuddy` for the termina
 **Model-free demo.** With the Ariadne tutorial inputs in your engine checkout, run the real computation and inspect the candidate evidence. The demo records a placeholder for experimental validation.
 
 ```bash
-ARIADNE_REPO=/path/to/Ariadne node engine/apps/ariadne-buddy/scripts/run-real-engine-demo.mjs
+ARIADNE_REPO=/path/to/Ariadne node runtime/scripts/run-real-engine-demo.mjs
 ```
 
 `npm run smoke:research` exercises the controller with a stub adapter. [Examples and artifact formats](./docs/EXAMPLES.md) · [Verification commands](./CONTRIBUTING.md)
 
 ## <img src="./docs/images/icons/book.svg" width="22" height="22" alt="" align="top">Documentation
 
-- [Research tasks](./docs/RESEARCH_TASKS.md) · [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md) · [Command-line setup](./docs/QUICKSTART.md)
+- [Research tasks](./docs/RESEARCH_TASKS.md) · [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md) · [Discovery programs](./docs/DISCOVERY_PROGRAMS.md) · [Campaign Runner](./docs/CAMPAIGN_RUNNER.md) · [Command-line setup](./docs/QUICKSTART.md)
 - [Architecture](./docs/ARCHITECTURE.md) · [Visual design](./docs/DESIGN.md) · [Keyboard controls](./docs/KEYBOARD.md)
 - [Troubleshooting](./docs/TROUBLESHOOTING.md) · [Issue tracker](https://github.com/zhaorui-bi/AriadneBuddy/issues) · [Security reporting](./SECURITY.md)
 
@@ -101,4 +102,4 @@ For reproducibility, report the AriadneBuddy version, Ariadne revision, referenc
 
 ---
 
-AriadneBuddy is licensed under [MIT](./LICENSE). It builds on [OpenAqua-Harness](https://github.com/zhaorui-bi/OpenAqua-Harness) and the vendored [Kimi Code](https://github.com/MoonshotAI/kimi-code) agent engine.
+AriadneBuddy is licensed under [MIT](./LICENSE) and runs on the Ariadne-native agent runtime in [`runtime/`](./runtime/README.md).

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-color-scheme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>AriadneBuddy · Capabilities</title>
+    <script src="/boot.js"></script>
+    <link rel="stylesheet" href="/assets/ariadne-appearance.css" />
+    <link rel="stylesheet" href="/capabilities.css" />
+    <script type="module" src="/capabilities.js"></script>
+  </head>
+  <body>
+    <main class="capability-library">
+      <header class="capability-masthead">
+        <div class="capability-intro">
+          <h1 data-copy="title">Capabilities</h1>
+          <p data-copy="description">Manage the plugins, skills, and MCP services you use in Chat.</p>
+        </div>
+        <div class="capability-header-actions">
+          <button id="capability-refresh" class="capability-button" type="button" data-copy="refresh">Refresh</button>
+          <button id="capability-import" class="capability-button capability-primary" type="button" data-copy="importPlugin">Import plugin</button>
+          <button id="capability-add-mcp" class="capability-button capability-primary" type="button" data-copy="mcpAdd" hidden>Add MCP server</button>
+          <button id="capability-close" class="capability-button capability-quiet" type="button" data-copy="close" hidden>Close</button>
+        </div>
+      </header>
+      <div class="capability-toolbar">
+        <nav class="capability-tabs" role="tablist" aria-label="Capabilities">
+          <button id="capability-tab-plugins" class="capability-tab" data-tab="plugins" type="button" role="tab" aria-selected="true" aria-controls="capability-content" data-copy="plugins">Plugins</button>
+          <button id="capability-tab-skills" class="capability-tab" data-tab="skills" type="button" role="tab" aria-selected="false" aria-controls="capability-content" tabindex="-1" data-copy="skills">Skills</button>
+          <button id="capability-tab-mcp" class="capability-tab" data-tab="mcp" type="button" role="tab" aria-selected="false" aria-controls="capability-content" tabindex="-1" data-copy="mcp">MCP</button>
+        </nav>
+        <label class="capability-search">
+          <span id="capability-search-label" class="capability-visually-hidden">Search plugins</span>
+          <input id="capability-search" type="search" placeholder="Search plugins" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+      <div id="capability-filters" class="capability-filters" hidden></div>
+      <p id="capability-status" class="capability-status" role="status" aria-live="polite">Loading capabilities…</p>
+      <div id="capability-content" class="capability-content" role="tabpanel" aria-labelledby="capability-tab-plugins" tabindex="0"></div>
+    </main>
+    <dialog id="plugin-details-dialog" class="capability-dialog capability-plugin-dialog" aria-labelledby="plugin-details-title" aria-describedby="plugin-details-description">
+      <div class="capability-details">
+        <header class="capability-details-head">
+          <span class="capability-glyph" data-kind="plugin" aria-hidden="true"></span>
+          <h2 id="plugin-details-title" tabindex="-1" autofocus></h2>
+          <button id="plugin-details-close" class="capability-button capability-quiet" type="button" data-copy="closeDetails">Close</button>
+          <p id="plugin-details-description" hidden></p>
+          <div id="plugin-details-meta" class="capability-meta" hidden></div>
+        </header>
+        <div class="capability-details-body">
+          <p id="plugin-details-status" class="capability-status" role="status" aria-live="polite"></p>
+          <button id="plugin-details-retry" class="capability-button" type="button" data-copy="retry" hidden>Try again</button>
+          <div id="plugin-details-contents" class="capability-details-contents" hidden>
+            <section aria-labelledby="plugin-details-skills-title">
+              <div class="capability-section-head">
+                <h3 id="plugin-details-skills-title" data-copy="skills">Skills</h3>
+                <span id="plugin-details-skills-count" class="capability-count" aria-hidden="true"></span>
+              </div>
+              <ul id="plugin-details-skills" class="capability-included-list" aria-labelledby="plugin-details-skills-title" role="list"></ul>
+              <p id="plugin-details-skills-empty" class="capability-details-empty" data-copy="noIncludedSkills" hidden>No skills included.</p>
+            </section>
+            <section aria-labelledby="plugin-details-mcp-title">
+              <div class="capability-section-head">
+                <h3 id="plugin-details-mcp-title" data-copy="mcpServers">MCP servers</h3>
+                <span id="plugin-details-mcp-count" class="capability-count" aria-hidden="true"></span>
+              </div>
+              <ul id="plugin-details-mcp" class="capability-included-list" aria-labelledby="plugin-details-mcp-title" role="list"></ul>
+              <p id="plugin-details-mcp-empty" class="capability-details-empty" data-copy="noIncludedMcp" hidden>No MCP servers included.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="import-dialog" class="capability-dialog" aria-labelledby="import-title" aria-describedby="import-description">
+      <form id="import-form" class="capability-form">
+        <div class="capability-dialog-head">
+          <h2 id="import-title" data-copy="importPlugin">Import plugin</h2>
+          <p id="import-description" data-copy="importDescription">Choose a local plugin folder that contains a compatible manifest. Imported plugins can add instructions and tools to Chat.</p>
+        </div>
+        <div class="capability-form-field">
+          <label for="import-path" data-copy="importPath">Plugin folder</label>
+          <div class="capability-path-field">
+            <input id="import-path" name="path" type="text" spellcheck="false" autocomplete="off" required />
+            <button id="import-browse" class="capability-button" type="button" data-copy="browse" hidden>Browse</button>
+          </div>
+        </div>
+        <p id="import-status" class="capability-status" role="status" aria-live="polite"></p>
+        <div class="capability-dialog-actions">
+          <button id="import-cancel" class="capability-button" type="button" data-copy="cancel">Cancel</button>
+          <button id="import-submit" class="capability-button capability-primary" type="submit" data-copy="importPlugin">Import plugin</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="mcp-dialog" class="capability-dialog" aria-labelledby="mcp-title" aria-describedby="mcp-description">
+      <form id="mcp-form" class="capability-form" autocomplete="off">
+        <div class="capability-dialog-head">
+          <h2 id="mcp-title" data-copy="mcpAdd">Add MCP server</h2>
+          <p id="mcp-description" data-copy="mcpDescription">Test the connection before adding this server to Chat.</p>
+        </div>
+        <fieldset id="mcp-config" class="capability-mcp-config">
+          <div class="capability-mcp-row">
+            <div class="capability-form-field">
+              <label for="mcp-name" data-copy="mcpName">Server name</label>
+              <input id="mcp-name" type="text" placeholder="my-server" spellcheck="false" required />
+            </div>
+            <div class="capability-form-field">
+              <label for="mcp-transport" data-copy="mcpTransport">Transport</label>
+              <select id="mcp-transport">
+                <option value="http" data-copy="mcpHttp">Streamable HTTP</option>
+                <option value="sse">SSE</option>
+                <option value="stdio" data-copy="mcpStdio">Local command (stdio)</option>
+              </select>
+            </div>
+          </div>
+          <div id="mcp-remote-fields" class="capability-mcp-config">
+            <div class="capability-form-field">
+              <label for="mcp-url" data-copy="mcpUrl">Server URL</label>
+              <input id="mcp-url" type="url" placeholder="https://example.com/mcp" spellcheck="false" required />
+            </div>
+            <details id="mcp-remote-options" class="capability-mcp-options">
+              <summary data-copy="mcpRemoteOptions">Authentication options</summary>
+              <div class="capability-form-field">
+                <label for="mcp-token-env" data-copy="mcpTokenEnv">Bearer token environment variable (optional)</label>
+                <input id="mcp-token-env" type="text" placeholder="MCP_API_TOKEN" spellcheck="false" />
+              </div>
+              <div class="capability-form-field">
+                <label for="mcp-headers" data-copy="mcpHeaders">Additional headers (optional JSON object)</label>
+                <textarea id="mcp-headers" rows="2" placeholder='{"X-Client":"research"}' spellcheck="false"></textarea>
+              </div>
+            </details>
+          </div>
+          <div id="mcp-local-fields" class="capability-mcp-config" hidden>
+            <div class="capability-form-field">
+              <label for="mcp-command" data-copy="mcpCommand">Executable</label>
+              <input id="mcp-command" type="text" placeholder="/path/to/executable" spellcheck="false" disabled />
+              <p class="capability-mcp-help" data-copy="mcpLocalHelp">Testing runs this executable with the arguments below.</p>
+            </div>
+            <div class="capability-form-field">
+              <label for="mcp-args" data-copy="mcpArgs">Arguments (optional JSON array)</label>
+              <textarea id="mcp-args" rows="2" placeholder='["/path/to/server.js"]' spellcheck="false"></textarea>
+            </div>
+            <details id="mcp-local-options" class="capability-mcp-options">
+              <summary data-copy="mcpLocalOptions">Process options</summary>
+              <div class="capability-form-field">
+                <label for="mcp-cwd" data-copy="mcpCwd">Working directory (optional)</label>
+                <input id="mcp-cwd" type="text" placeholder="/path/to/project" spellcheck="false" />
+              </div>
+              <div class="capability-form-field">
+                <label for="mcp-env" data-copy="mcpEnv">Environment variables (optional JSON object)</label>
+                <textarea id="mcp-env" rows="2" placeholder='{"LOG_LEVEL":"info"}' spellcheck="false"></textarea>
+              </div>
+            </details>
+          </div>
+        </fieldset>
+        <p id="mcp-status" class="capability-status" role="status" aria-live="polite"></p>
+        <div class="capability-dialog-actions">
+          <button id="mcp-cancel" class="capability-button capability-quiet" type="button" data-copy="cancel">Cancel</button>
+          <button id="mcp-test" class="capability-button" type="button" data-copy="test">Test connection</button>
+          <button id="mcp-save" class="capability-button capability-primary" type="submit" data-copy="mcpSave" disabled>Add server</button>
+        </div>
+      </form>
+    </dialog>
+    <noscript>
+      <p class="capability-noscript">Enable JavaScript to open Capabilities.</p>
+    </noscript>
+  </body>
+</html>

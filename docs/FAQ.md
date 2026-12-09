@@ -14,14 +14,13 @@ scikit-learn, openpyxl`. The interpreter resolves from `ARIADNE_PYTHON` first,
 then a checkout-local `.venv` or `venv`, then `python3`/`python` on `PATH`.
 
 **What are the prerequisites?**
-Node.js ≥ 24.15 (`engines.node`), npm (declared as `packageManager`:
-npm@12.0.2), and pnpm 12 (a devDependency). Python 3.10+ for the engines,
+Node.js ≥ 24.15 and npm 12. Python 3.10+ for the engines,
 `pip install ariadne-tps[esm]` for ESM2 scoring, and any OpenAI-compatible
 model API key — there are no login flows.
 
 **Which interface should I use?**
 `ariadnebuddy web` for the branded browser workbench, the bare `ariadnebuddy`
-(or `ariadnebuddy tui`) for the full terminal workbench, `ariadnebuddy chat`
+(or `ariadnebuddy tui`) for the native terminal workbench, `ariadnebuddy chat`
 for a lightweight REPL, `ariadnebuddy run "<prompt>"` for one-shot scripted
 use, and `npm start` for the Electron desktop app.
 
@@ -31,18 +30,18 @@ use, and `npm start` for the Electron desktop app.
 That is deliberate: finishing setup without a model would only fail later, at
 session creation. The command prints the exact corrective form —
 `ariadnebuddy onboard --provider <id> --api-key-env <VAR>` — and exits
-non-zero. Run it with `--provider kimi-coding|zai|deepseek|custom`; for a
+non-zero. Run it with `--provider zai|deepseek|custom`; for a
 custom provider add `--base-url`, `--model`, and optionally
 `--provider-type`.
 
 **Can I reuse an existing configuration?**
-`ariadnebuddy onboard --import-from DIR` copies `config.toml`, credentials,
-`oauth`, and `tui.toml` from another home. The provider step still runs, so if
-that home has no default model you still configure one.
+`ariadnebuddy onboard --import-from DIR` copies `config.toml`, `mcp.json`, and
+`ariadne.json` from another Ariadne home. The provider step still runs if that
+home has no default model.
 
 **Where do credentials live?**
 In the AriadneBuddy home (default `~/.ariadne`) with 0600/0700 permissions.
-API keys come from environment variables or the credential store; they are
+API keys come from environment variables or the private `config.toml`; they are
 never written into manifests or research artifacts.
 
 **How do I see what is configured without running the full doctor?**
@@ -74,8 +73,8 @@ default report still ends with `All required checks passed.`
 **Is the CLI surface script-friendly?**
 `ariadnebuddy run "<prompt>"` accepts `--quiet` (assistant text alone on
 stdout, progress on stderr) and `--json` (one structured envelope on stdout),
-plus `--model`, `--workdir`, and `--permission auto|manual|yolo`. A global
-`--no-telemetry` disables telemetry for `run`, `chat`, and `web`.
+plus `--model`, `--workdir`, and `--permission auto|manual|yolo`. The runtime
+does not enable remote telemetry.
 
 **What do the exit codes mean?**
 `0` the command completed; `1` arguments were rejected, a required check
@@ -83,7 +82,7 @@ failed, or setup is incomplete; `130` interrupted with Ctrl+C during
 `run`/`chat`.
 
 **How do I see the tools the agent can call?**
-`ariadnebuddy tools` lists all 21 — nine engine tools, six durable-job tools,
+`ariadnebuddy tools` lists all 22 tools: table analysis, nine engine tools, six durable-job tools,
 and six research-controller tools. `--json` emits the catalog.
 
 ## Research Desk
@@ -98,9 +97,8 @@ disclosures print open, and the page margin is 18 mm. Use the browser's print
 dialog on the task page.
 
 **Where do I start a new screening from?**
-The **New AFPK task** button in the task header opens the creation dialog
-without leaving the desk. In the chat shell's session list, the **New AFPK
-screening** action does the same.
+The **New discovery task** button opens generic nomination task creation. The
+**New AFPK task** button opens the molluscan KS screening dialog.
 
 **What do the keyboard shortcuts do?**
 `Arrow`/`Home`/`End` move across the Compute, Artifacts, and Trajectory tabs;
@@ -161,8 +159,6 @@ window bounds and zoom factor.
 
 **How do I remove everything?**
 `ariadnebuddy reset --home DIR` prints exactly what it would delete and
-removes nothing until you pass `--yes`. It removes the home directory, strips
-the `ariadne` server entry from the engine home's `mcp.json`
-(`KIMI_CODE_HOME`, default `~/.kimi/mcp.json`), clears the Ariadne skills
-directory from the engine's `extraSkillDirs`, and deletes research job
-storage. `--keep-jobs` preserves the job storage.
+removes nothing until you pass `--yes`. It removes the AriadneBuddy home and,
+unless `--keep-jobs` is set, the research job storage. It does not touch any
+other agent product's data.

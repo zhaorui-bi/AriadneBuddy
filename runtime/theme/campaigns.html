@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-color-scheme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="AriadneBuddy autonomous discovery campaigns." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>AriadneBuddy · Campaigns</title>
+    <script src="/boot.js"></script>
+    <link rel="stylesheet" href="/assets/ariadne-appearance.css" />
+    <link rel="stylesheet" href="/campaigns.css" />
+    <script type="module" src="/campaigns.js"></script>
+  </head>
+  <body>
+    <main class="campaign-library">
+      <header class="campaign-masthead">
+        <div>
+          <p class="campaign-eyebrow" data-copy="eyebrow">Autonomous discovery</p>
+          <h1 data-copy="title">Discovery campaigns</h1>
+          <p data-copy="description">Start a bounded research run, follow every stage, review candidates, and export the evidence report.</p>
+        </div>
+        <div class="campaign-actions">
+          <button id="campaign-refresh" class="campaign-button" type="button" data-copy="refresh">Refresh</button>
+          <button id="campaign-new" class="campaign-button campaign-primary" type="button" data-copy="newCampaign">New campaign</button>
+          <button id="campaign-close" class="campaign-button campaign-quiet" type="button" data-copy="close" hidden>Back to chat</button>
+        </div>
+      </header>
+
+      <div class="campaign-layout">
+        <aside class="campaign-list-pane" aria-label="Campaign list">
+          <div id="campaign-list" class="campaign-list" aria-live="polite"></div>
+        </aside>
+        <section id="campaign-detail" class="campaign-detail" aria-live="polite"></section>
+      </div>
+      <p id="campaign-status" class="campaign-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <dialog id="campaign-dialog" class="campaign-dialog" aria-labelledby="campaign-dialog-title">
+      <form id="campaign-form" class="campaign-form">
+        <header class="campaign-dialog-head">
+          <h2 id="campaign-dialog-title" data-copy="newCampaign">New campaign</h2>
+          <p data-copy="intakeHelp">Define the biological question and hard limits. The runner will not start engine work until the project brief is frozen.</p>
+        </header>
+        <div class="campaign-form-grid">
+          <label><span data-copy="name">Campaign name</span><input id="campaign-name" required maxlength="200" /></label>
+          <label><span data-copy="organism">Organism</span><input id="campaign-organism" required maxlength="500" /></label>
+          <label><span data-copy="taxonomicScope">Taxonomic scope</span><input id="campaign-taxonomic-scope" maxlength="1000" /></label>
+          <label><span data-copy="compoundClass">Compound class</span><input id="campaign-compound-class" required maxlength="500" /></label>
+          <label><span data-copy="targetProduct">Target product</span><input id="campaign-target-product" maxlength="500" /></label>
+          <label><span data-copy="enzymeRole">Enzyme role</span><input id="campaign-enzyme-role" required maxlength="500" /></label>
+          <label><span data-copy="pathwayType">Pathway type</span>
+            <select id="campaign-pathway-type">
+              <option value="clustered" data-copy="clustered">Clustered core enzyme</option>
+              <option value="non-clustered" data-copy="nonClustered">Non-clustered post-modification</option>
+              <option value="cross-kingdom" data-copy="crossKingdom">Cross-kingdom symbiosis</option>
+              <option value="unknown" data-copy="unknown">Unknown / broad mining</option>
+            </select>
+          </label>
+          <label><span data-copy="sourceCompartments">Source compartments</span><input id="campaign-compartments" required placeholder="host, symbiont" /></label>
+          <label class="campaign-span-2"><span data-copy="inputProteins">Protein FASTA paths</span><textarea id="campaign-proteins" rows="3" required></textarea></label>
+          <label><span data-copy="queryHmm">Query HMM path</span><input id="campaign-query-hmm" required /></label>
+          <label><span data-copy="referenceDir">Reference directory</span><input id="campaign-reference-dir" required /></label>
+          <label class="campaign-span-2"><span data-copy="sources">Literature sources</span><textarea id="campaign-sources" rows="3" placeholder="Title | DOI | note"></textarea></label>
+          <label><span data-copy="validationEndpoint">Validation endpoint</span><input id="campaign-validation" maxlength="1000" /></label>
+          <label><span data-copy="maxJobs">Maximum jobs</span><input id="campaign-max-jobs" type="number" min="1" max="16" value="6" required /></label>
+          <label><span data-copy="maxWallMinutes">Wall-clock limit (minutes)</span><input id="campaign-max-wall" type="number" min="1" max="1440" value="60" required /></label>
+          <label class="campaign-checkbox"><input id="campaign-auto-approve" type="checkbox" checked /><span data-copy="autoApprove">Automatically approve hypothesis and shortlist gates</span></label>
+          <label class="campaign-checkbox"><input id="campaign-esm-waiver" type="checkbox" /><span data-copy="allowEsmWaiver">Allow ESM waiver when unavailable</span></label>
+        </div>
+        <p id="campaign-form-error" class="campaign-form-error" role="alert" hidden></p>
+        <footer class="campaign-dialog-actions">
+          <button id="campaign-cancel-form" class="campaign-button" type="button" data-copy="cancel">Cancel</button>
+          <button id="campaign-submit" class="campaign-button campaign-primary" type="submit" data-copy="createAndStart">Create and start</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="report-dialog" class="campaign-dialog report-dialog" aria-labelledby="report-title">
+      <header class="campaign-dialog-head">
+        <h2 id="report-title" data-copy="report">Run report</h2>
+        <button id="report-close" class="campaign-button campaign-quiet" type="button" data-copy="close">Close</button>
+      </header>
+      <pre id="report-content" class="report-content"></pre>
+    </dialog>
+  </body>
+</html>

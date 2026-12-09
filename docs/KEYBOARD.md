@@ -2,8 +2,8 @@
 
 This page lists the keys AriadneBuddy binds. Every entry was read from the source that
 implements it: `main.js` for the desktop shell,
-`engine/apps/ariadne-buddy/theme/research-desk.js` for the Research Desk, and
-`engine/apps/ariadne-buddy/src/cli.ts` for the command line. Nothing here is planned or
+`runtime/theme/research-desk.js` for the Research Desk, and
+`runtime/src/cli.ts` for the command line. Nothing here is planned or
 aspirational.
 
 ## Desktop application
@@ -111,7 +111,6 @@ Every command takes `--help` — `ariadnebuddy --help` for the overview,
 | `1` | arguments were rejected, a required check failed, or setup is incomplete |
 | `130` | interrupted with `Ctrl` + `C` during `run` or `chat` |
 
-The global `--no-telemetry` flag sets `KIMI_DISABLE_TELEMETRY=1` for the `run`, `chat`,
 and `web` harness. It is parsed before the command, so it works with any of them.
 
 `run` adds two script-friendly output flags: `--quiet` keeps stdout to assistant text and

@@ -13,14 +13,13 @@ openpyxl` 的 Python 环境。解释器先取 `ARIADNE_PYTHON`，再取检出内
 `.venv` 或 `venv`，最后取 `PATH` 上的 `python3`/`python`。
 
 **前置条件是什么？**
-Node.js ≥ 24.15（`engines.node`）、npm（`packageManager` 声明为
-npm@12.0.2）、pnpm 12（devDependency）；引擎侧 Python 3.10+，
+Node.js ≥ 24.15 与 npm 12；引擎侧 Python 3.10+，
 `pip install ariadne-tps[esm]` 启用 ESM2 打分；任意 OpenAI 兼容模型 API
 Key——没有登录流程。
 
 **该用哪个界面？**
 `ariadnebuddy web` 是品牌化浏览器工作台；直接运行 `ariadnebuddy`（或
-`ariadnebuddy tui`）是完整终端工作台；`ariadnebuddy chat` 是轻量 REPL；
+`ariadnebuddy tui`）是原生终端工作台；`ariadnebuddy chat` 是轻量 REPL；
 `ariadnebuddy run "<prompt>"` 适合一次性脚本化调用；`npm start` 是
 Electron 桌面应用。
 
@@ -29,17 +28,17 @@ Electron 桌面应用。
 **onboard 以 1 退出并提示“No default model is configured”。**
 这是有意的：带着未配置模型结束安装，只会在创建会话时才失败。命令会打印
 确切的修正形式——`ariadnebuddy onboard --provider <id> --api-key-env <VAR>`
-——并以非零码退出。用 `--provider kimi-coding|zai|deepseek|custom` 重跑；
+——并以非零码退出。用 `--provider zai|deepseek|custom` 重跑；
 自定义提供方再加 `--base-url`、`--model`，必要时加 `--provider-type`。
 
 **能复用既有配置吗？**
-`ariadnebuddy onboard --import-from DIR` 会从另一个主目录复制
-`config.toml`、凭据、`oauth` 和 `tui.toml`。但提供方步骤仍会执行，所以
-若该主目录没有默认模型，你依旧需要配置一个。
+`ariadnebuddy onboard --import-from DIR` 会从另一个 Ariadne 主目录复制
+`config.toml`、`mcp.json` 和 `ariadne.json`。若该主目录没有默认模型，
+提供方步骤仍会要求配置。
 
 **凭据存在哪里？**
 在 AriadneBuddy 主目录（默认 `~/.ariadne`），权限 0600/0700。API Key 只
-来自环境变量或凭据存储，绝不写入溯源清单或研究产物。
+来自环境变量或私有 `config.toml`，绝不写入溯源清单或研究产物。
 
 **怎样不跑完整 doctor 就看当前配置？**
 `ariadnebuddy config show` 打印生效的提供方、默认模型、后端、技能目录与
@@ -69,16 +68,14 @@ MCP 注册情况；加 `--json` 可供程序消费。
 **CLI 面对脚本友好吗？**
 `ariadnebuddy run "<prompt>"` 支持 `--quiet`（stdout 只保留助手文本，进度
 走 stderr）与 `--json`（stdout 输出单个结构化信封），以及 `--model`、
-`--workdir`、`--permission auto|manual|yolo`。全局 `--no-telemetry` 可为
-`run`、`chat`、`web` 关闭遥测。
+`--workdir`、`--permission auto|manual|yolo`。运行时默认不启用远程遥测。
 
 **退出码是什么含义？**
 `0` 命令正常完成；`1` 参数被拒绝、必需检查未通过或安装不完整；`130` 在
 `run`/`chat` 期间按 Ctrl+C 中断。
 
 **怎样查看智能体可调用的工具？**
-`ariadnebuddy tools` 列出全部 21 个——9 个引擎工具、6 个持久作业工具、6 个
-研究控制器工具；`--json` 输出目录。
+`ariadnebuddy tools` 列出表格分析、引擎、作业和研究控制工具。`--json` 输出机器可读目录。
 
 ## 研究记录台
 
@@ -91,8 +88,7 @@ MCP 注册情况；加 `--json` 可供程序消费。
 18 mm。在任务页直接使用浏览器打印对话框即可。
 
 **从哪里新建筛选？**
-任务头部的 **新建 AFPK 任务** 按钮可在不离开记录台的情况下打开创建对话框；
-在对话壳的会话列表中，**新建 AFPK 筛选** 动作作用相同。
+点击 **新建发现任务** 创建通用提名任务；点击 **新建 AFPK 任务** 打开软体动物 KS 筛选。
 
 **键盘快捷键有哪些？**
 `方向键`/`Home`/`End` 在计算、产物、轨迹三个页签间移动；`/` 聚焦序列
@@ -144,8 +140,6 @@ ESM2 语义打分不可用。闭环照常运行：控制器打开 `esm_unavailab
 ## 卸载与重置
 
 **怎样全部移除？**
-`ariadnebuddy reset --home DIR` 会打印它将删除的全部内容，未加 `--yes`
-前不做任何删除。它删除主目录、从引擎主目录的 `mcp.json`
-（`KIMI_CODE_HOME`，默认 `~/.kimi/mcp.json`）中移除 `ariadne` server
-条目、从引擎的 `extraSkillDirs` 中清除 Ariadne 技能目录，并删除研究作业
-存储。`--keep-jobs` 保留作业存储。
+`ariadnebuddy reset --home DIR` 会打印删除计划，未加 `--yes` 前不做任何
+删除。它删除 AriadneBuddy 主目录；除非设置 `--keep-jobs`，否则同时删除
+研究作业存储。不会触碰其他智能体产品的数据。

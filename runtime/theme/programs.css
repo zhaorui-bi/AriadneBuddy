@@ -1,0 +1,192 @@
+:root {
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-size: 0.9375rem; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.58; }
+a { color: var(--color-accent); }
+
+:focus-visible { outline: 2px solid var(--color-text-strong); outline-offset: 3px; }
+
+.program-library {
+  width: min(100%, 78rem);
+  margin-inline: auto;
+  padding: clamp(1.3rem, 3.4vw, 3rem) clamp(1rem, 3.5vw, 3rem) 4rem;
+}
+
+.program-masthead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding-bottom: clamp(1.2rem, 2.5vw, 2rem);
+  border-bottom: var(--workspace-rule);
+}
+
+.program-intro { max-width: 46rem; }
+.program-eyebrow {
+  margin-bottom: 0.55rem;
+  color: var(--color-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.program-intro h1 {
+  color: var(--color-text-strong);
+  font: 600 clamp(2.1rem, 5vw, 3.6rem) / 1 var(--font-display);
+  letter-spacing: -0.025em;
+}
+.program-intro > p:last-child {
+  max-width: 42rem;
+  margin-top: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.program-header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.program-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--workspace-button-height);
+  padding: 0.38rem 0.82rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-radius);
+  color: var(--color-text-strong);
+  background: var(--color-surface-raised);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.program-button:hover:not(:disabled) { border-color: var(--color-line-strong); background: var(--color-subtle); }
+.program-primary { border-color: var(--color-text-strong); color: var(--color-bg); background: var(--color-text-strong); }
+.program-primary:hover:not(:disabled) { background: var(--color-text); }
+.program-quiet { border-color: transparent; color: var(--color-text-muted); background: transparent; }
+
+.program-roadmap,
+.program-catalog { margin-top: clamp(1.6rem, 3.5vw, 2.6rem); }
+.program-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.program-section-head h2 { color: var(--color-text-strong); font-size: 1.05rem; }
+.program-section-head p { color: var(--color-text-muted); font-size: 0.8125rem; }
+
+.program-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.program-stage {
+  position: relative;
+  min-height: 10.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-panel-radius);
+  background: var(--color-surface-raised);
+}
+.program-stage::before {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin-bottom: 0.7rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  color: var(--color-accent);
+  content: attr(data-step);
+  font: 650 0.78rem / 1 var(--font-ui);
+}
+.program-stage h3 { color: var(--color-text-strong); font-size: 0.98rem; }
+.program-stage p { margin-top: 0.4rem; color: var(--color-text-muted); font-size: 0.8125rem; }
+.program-stage small {
+  display: block;
+  margin-top: 0.75rem;
+  color: var(--color-text-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.program-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.8rem;
+}
+.program-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.62rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-panel-radius);
+  background: var(--color-surface-raised);
+}
+.program-card:focus-within { border-color: var(--color-line-strong); }
+.program-card-head { display: flex; align-items: start; justify-content: space-between; gap: 0.6rem; }
+.program-card h3 { color: var(--color-text-strong); font-size: 1rem; line-height: 1.3; }
+.program-card p { color: var(--color-text-muted); font-size: 0.8125rem; }
+.program-tag {
+  flex: none;
+  padding: 0.12rem 0.38rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-radius);
+  color: var(--color-text-faint);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.program-inputs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.program-inputs span {
+  padding: 0.16rem 0.38rem;
+  border-radius: var(--workspace-radius);
+  color: var(--color-text-muted);
+  background: var(--color-subtle);
+  font-size: 0.7rem;
+}
+.program-card-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: auto; padding-top: 0.2rem; }
+
+.program-principles {
+  margin-top: 2rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--workspace-panel-radius);
+  background: var(--color-surface);
+}
+.program-principles h2 { color: var(--color-text-strong); font-size: 1rem; }
+.program-principles ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.55rem 1.2rem; margin-top: 0.7rem; }
+.program-principles li { position: relative; padding-left: 0.9rem; color: var(--color-text-muted); font-size: 0.8125rem; }
+.program-principles li::before { position: absolute; left: 0; color: var(--color-accent); content: "◆"; font-size: 0.58rem; }
+.program-status { min-height: 1.4rem; margin-top: 0.8rem; color: var(--color-text-muted); font-size: 0.8125rem; }
+.program-noscript { padding: 2rem; }
+
+@media (max-width: 760px) {
+  .program-masthead { align-items: start; flex-direction: column; }
+  .program-roadmap-grid { grid-template-columns: 1fr; }
+  .program-stage { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+
+@media (forced-colors: active) {
+  .program-card,
+  .program-stage,
+  .program-principles { border-color: CanvasText; }
+}

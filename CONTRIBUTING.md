@@ -22,12 +22,13 @@ and downloaded data are required only for real pipeline integration tests.
 
 ## Change boundaries
 
-- Keep product work under `engine/apps/ariadne-buddy`, the root Electron
-  shell, packaging, scripts, or documentation whenever possible.
-- Avoid changing upstream Kimi Code behavior unless the change is independently
-  suitable for upstream; branded behavior must remain gated by the Ariadne
-  host identity.
-- Do not edit generated `dist/` or `web-ui/` files directly.
+- Keep product work under `runtime/`, the root Electron shell, packaging,
+  scripts, or documentation whenever possible.
+- Preserve the Ariadne-native runtime boundaries: model providers, tools, MCP,
+  sessions, plugins, and the scientific controller must remain independently
+  testable.
+- Do not edit generated `runtime/dist/` files directly; change source and run
+  `npm run build`.
 - Keep the original portrait in `build/logo-official.png` and its theme-aware
   vector trace in `build/logo.svg`. Regenerate platform icons with
   `scripts/make_ariadne_logo.py` and `scripts/make_icons.py`.
@@ -76,7 +77,8 @@ npm run check
 npm run build
 npm audit --audit-level=low
 npm run audit:runtime
-python3 -m py_compile engine/apps/ariadne-buddy/backend/ariadne_cli.py
+python3 -m py_compile runtime/backend/ariadne_cli.py
+npm run smoke:desktop
 ```
 
 For adapter changes, test at least `--version`, `health --json`, and the affected

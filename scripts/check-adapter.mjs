@@ -6,7 +6,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const testDir = path.join(root, 'engine', 'apps', 'ariadne-buddy', 'test-python');
+const testDir = path.join(root, 'runtime', 'test-python');
 const candidates = [];
 
 if (process.env.ARIADNE_PYTHON?.trim()) {

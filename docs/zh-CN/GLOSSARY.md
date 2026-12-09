@@ -102,7 +102,7 @@
 | `--json` | `run` 的输出模式：stdout 输出单个结构化 JSON 信封 |
 | `--probe` | `doctor` 对已配置的 Ariadne 后端运行 `health --json` |
 | `--probe-model` | `doctor` 对模型提供方做最小往返；未加时报告为 skipped |
-| `--no-telemetry` | 全局开关，为 `run`、`chat`、`web` 设置 `KIMI_DISABLE_TELEMETRY=1` |
+| `--no-telemetry` | 运行时默认不启用远程遥测 |
 | `config show` | 打印生效的提供方、模型、后端、技能目录与 MCP 注册情况 |
 | `reset` | 打印删除计划；未加 `--yes` 前不做任何删除 |
 | `--keep-jobs` | `reset` 保留研究作业存储目录 |

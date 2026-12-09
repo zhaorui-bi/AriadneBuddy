@@ -1,8 +1,10 @@
 # Scientific workflow discipline
 
 AriadneBuddy is an execution and interaction layer around the Ariadne
-deterministic engines. It helps make natural-product candidate discovery
-traceable; it does not turn a screening score into a demonstrated enzyme.
+deterministic engines for eukaryotic natural-product biosynthesis discovery. It
+helps make candidate discovery traceable across clustered, non-clustered, and
+cross-kingdom pathways; it does not turn a screening score into a demonstrated
+enzyme.
 
 ![The closed research loop: a ring of fluted columns for the readiness,
 literature, hypothesis, pathway, discovery, filtering, nomination, audit,
@@ -32,12 +34,22 @@ the controller re-verifies a stage output before consuming it.
    artifacts instead of re-launching stages ad hoc. Retries are explicit and
    budgeted.
 
+## Discovery programs
+
+Before compute, classify the primary question as clustered core enzyme,
+non-clustered post-modification, cross-kingdom symbiosis, broad mining, or
+mechanism validation. The optional `discovery_profile` records the organism,
+compound class, target product, enzyme role, pathway type, source compartments,
+and validation endpoint. The optional `evidence_plan` keeps sequence semantics,
+structure, genomic context, cross-kingdom provenance, experiments, and
+disconfirming evidence separate. See [Discovery programs](./DISCOVERY_PROGRAMS.md).
+
 ## Stage contracts
 
 | Stage | Owner | Artifact contract |
 | --- | --- | --- |
 | readiness | controller | no artifact; backend health, identity, and scientific configuration are checked against the frozen mandate |
-| literature | agent | `{sources: [{title, doi?, note}], findings: [..], gaps: [..]}` |
+| literature | agent | `{sources: [{title, doi?, note}], findings: [..], gaps: [..], discovery_profile?: {...}, evidence_plan?: {...}}` |
 | hypothesis | agent | `{hypotheses: [{id?, statement, rationale, prediction}]}` → human gate |
 | pathway | agent | `{substrate?, product, steps: [{transformation, enzyme_class}], enzyme_slots?}` |
 | discovery | engine | pyhmmer best-hit search; `artifacts.proteins` (candidates FASTA) + hits table |

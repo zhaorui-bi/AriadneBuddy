@@ -11,7 +11,10 @@ url: "https://github.com/zhaorui-bi/AriadneBuddy"
 license: MIT
 keywords:
   - natural products
+  - eukaryotic biosynthesis
   - genome mining
+  - non-clustered pathways
+  - host-symbiont interactions
   - terpene synthases
   - scientific agents
   - multi-agent workflows

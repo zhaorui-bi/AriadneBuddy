@@ -1,0 +1,9 @@
+{
+  "name": "ariadne-evidence-review",
+  "version": "1.0.0",
+  "description": "Check claims against existing analysis reports and their recorded sources.",
+  "skills": ["./skills"],
+  "interface": {
+    "displayName": "Evidence Review"
+  }
+}

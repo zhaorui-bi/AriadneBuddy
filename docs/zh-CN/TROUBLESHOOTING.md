@@ -11,8 +11,8 @@
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| `pnpm install` 因 Node 版本失败 | `.npmrc` 的 `engine-strict` 固定了下限 | 使用 Node ≥ 24.15（`.nvmrc` 为 24.15.0） |
-| doctor 报 `Web UI assets missing` | `web-ui/` 从未生成 | 运行 `npm run sync:web`，或完整的 `npm run setup` |
+| `npm ci` 因 Node 版本失败 | 包要求 Node ≥ 24.15 | 使用 Node ≥ 24.15 |
+| doctor 报 `Web UI assets missing` | `runtime/web` 资源尚未同步 | 运行 `npm run build:web`，或完整的 `npm run build` |
 | onboard 以 1 退出并提示“No default model is configured” | 安装结束时没有提供方 | 按打印的 `ariadnebuddy onboard --provider <id> --api-key-env <VAR>` 重跑 |
 | `--api-key` 与 `--api-key-env` 被同时拒绝 | 两种写法互斥 | 二选一；`--api-key-env` 可避免密钥落入 `config.toml` |
 | `--ariadne-command` 与 `--ariadne-repo` 被同时拒绝 | 两种后端形式互斥 | 二选一 |
@@ -67,8 +67,8 @@
 
 ```bash
 npm run typecheck && npm test && npm run test:adapter
-node engine/apps/ariadne-buddy/scripts/smoke-mcp.mjs
-node engine/apps/ariadne-buddy/scripts/smoke-research.mjs
-node engine/apps/ariadne-buddy/scripts/smoke-web.mjs
-npm run check:repo      # 仓库、主题、记录台与品牌遗留四项契约
+node runtime/scripts/smoke-mcp.mjs
+node runtime/scripts/smoke-research.mjs
+node runtime/scripts/smoke-web.mjs
+npm run check:repo      # 仓库、主题与记录台契约
 ```
