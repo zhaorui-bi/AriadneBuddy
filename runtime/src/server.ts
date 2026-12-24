@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawn } from 'node:child_process';
@@ -8,13 +8,22 @@ import fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 
 import { readConfig } from './config';
-import { attachAriadneTools, createAriadneHarness, createDefaultSession, ensureAriadneSkillDirs, restoreSession, type AriadneHarness, type AriadneSession, type SessionEvent } from './harness';
+import { atomicWriteJson } from './fs-utils';
+import {
+  attachAriadneTools,
+  createAriadneHarness,
+  createDefaultSession,
+  ensureAriadneSkillDirs,
+  resolveAvailableSkills,
+  type AriadneHarness,
+  type AriadneSession,
+  type SessionEvent,
+} from './harness';
 import { ensureAriadneMcpJson } from './mcp/register';
 import { McpConnection } from './mcp/client';
-import { builtinPluginsDir, defaultWebAssetsDir, findPackageRoot, packageVersion, resolveAriadneHome, resolveUserPath } from './paths';
+import { builtinPluginsDir, defaultWebAssetsDir, packageVersion, resolveAriadneHome, resolveUserPath } from './paths';
 import { installPlugin, listPlugins, pluginContents, setPluginEnabled } from './plugins';
 import { researchWebRoutes } from './research-web';
-import { discoverSkills } from './skills';
 import { CampaignRunner } from './campaigns/runner';
 import { listCampaigns, loadCampaign } from './campaigns/store';
 
@@ -51,12 +60,15 @@ export async function runWeb(options: WebOptions): Promise<void> {
   const app = fastify({ logger: false, bodyLimit: 2_000_000 });
   await app.register(fastifyStatic, { root: webAssetsDir, prefix: '/', index: ['index.html'] });
   registerAuth(app, token);
+  registerMeta(app, homeDir);
   registerResearch(app, harness, homeDir, webAssetsDir);
   registerChat(app, harness, homeDir);
   registerCapabilities(app, homeDir);
   const workDir = resolveUserPath(process.env['ARIADNE_WORKDIR'] ?? process.cwd());
   const jobsRoot = resolveUserPath(process.env['ARIADNE_JOBS_DIR'] ?? path.join(workDir, 'ariadne-jobs'));
-  registerCampaigns(app, new CampaignRunner({ homeDir, jobsRoot, env: process.env }, homeDir), homeDir);
+  const campaignRunner = new CampaignRunner({ homeDir, jobsRoot, env: process.env }, homeDir);
+  campaignRunner.recover();
+  registerCampaigns(app, campaignRunner, homeDir);
   const address = await app.listen({ host, port });
   const actualPort = typeof address === 'string' ? Number(new URL(address).port) : port;
   const url = `http://${host.includes(':') ? `[${host}]` : host}:${String(actualPort)}/#token=${encodeURIComponent(token)}`;
@@ -80,31 +92,72 @@ function registerAuth(app: FastifyInstance, token: string): void {
   });
 }
 
-function registerResearch(app: FastifyInstance, harness: AriadneHarness, homeDir: string, assetsDir: string): void {
+function registerMeta(app: FastifyInstance, homeDir: string): void {
+  app.get('/api/v1/meta', async () => {
+    const config = readConfig(homeDir);
+    const current = workspaces()[0]!;
+    return {
+      version: packageVersion(),
+      workspace: current,
+      defaultModel: config.default_model ?? null,
+      models: Object.entries(config.models ?? {}).map(([alias, entry]) => ({
+        alias,
+        displayName: entry.display_name ?? alias,
+        provider: entry.provider,
+        model: entry.model,
+      })),
+    };
+  });
+}
+
+function registerResearch(app: FastifyInstance, _harness: AriadneHarness, homeDir: string, assetsDir: string): void {
   const workDir = resolveUserPath(process.env['ARIADNE_WORKDIR'] ?? process.cwd());
   const jobsRoot = resolveUserPath(process.env['ARIADNE_JOBS_DIR'] ?? path.join(workDir, 'ariadne-jobs'));
   researchWebRoutes({ homeDir, jobsRoot, env: process.env }, assetsDir)(app);
 }
 
 function registerChat(app: FastifyInstance, harness: AriadneHarness, homeDir: string): void {
-  app.get('/api/v1/sessions', async () => harness.listSessions().map((session) => ({ id: session.id, title: session.title, workDir: session.workDir, model: session.model, updatedAt: session.updatedAt })));
-  app.post('/api/v1/sessions', async (request) => {
-    const body = request.body as { workDir?: string; model?: string; title?: string };
-    const session = await createDefaultSession(harness, { workDir: body.workDir, model: body.model, systemPrompt: REPLY_STYLE_GUIDE });
-    if (body.title !== undefined) session.title = body.title.slice(0, 200);
-    try { await attachAriadneTools(session, homeDir); } catch { /* Tools can be attached later. */ }
-    return sessionView(session);
+  app.get('/api/v1/sessions', async () => harness.listSessionSummaries());
+  app.post('/api/v1/sessions', async (request, reply) => {
+    const body = (request.body ?? {}) as { workDir?: string; model?: string; title?: string };
+    try {
+      const session = await createDefaultSession(harness, { workDir: body.workDir, model: body.model, systemPrompt: REPLY_STYLE_GUIDE });
+      if (typeof body.title === 'string' && body.title.trim() !== '') session.rename(body.title);
+      try { await attachAriadneTools(session, homeDir); } catch { /* Tools can be attached later. */ }
+      return sessionView(session);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
   });
   app.get('/api/v1/sessions/:id', async (request, reply) => {
-    const session = getSession(harness, homeDir, (request.params as { id: string }).id);
+    const session = harness.getSession((request.params as { id: string }).id);
     if (session === undefined) return reply.code(404).send({ error: 'Session not found' });
     return { ...sessionView(session), messages: session.messages() };
   });
-  app.post('/api/v1/sessions/:id/messages', async (request, reply) => {
-    const session = getSession(harness, homeDir, (request.params as { id: string }).id);
+  app.patch('/api/v1/sessions/:id', async (request, reply) => {
+    const session = harness.getSession((request.params as { id: string }).id);
     if (session === undefined) return reply.code(404).send({ error: 'Session not found' });
-    const body = request.body as { prompt?: string };
+    const body = (request.body ?? {}) as { title?: string; model?: string };
+    try {
+      if (typeof body.title === 'string') session.rename(body.title);
+      if (typeof body.model === 'string') session.setModel(body.model);
+      return sessionView(session);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  app.delete('/api/v1/sessions/:id', async (request, reply) => {
+    const deleted = await harness.deleteSession((request.params as { id: string }).id);
+    if (!deleted) return reply.code(404).send({ error: 'Session not found' });
+    return { ok: true };
+  });
+  app.post('/api/v1/sessions/:id/messages', async (request, reply) => {
+    const session = harness.getSession((request.params as { id: string }).id);
+    if (session === undefined) return reply.code(404).send({ error: 'Session not found' });
+    if (session.isRunning()) return reply.code(409).send({ error: 'Session already has a turn in progress.' });
+    const body = (request.body ?? {}) as { prompt?: string };
     if (typeof body.prompt !== 'string' || body.prompt.trim() === '') return reply.code(400).send({ error: 'Prompt is required' });
+    try { await attachAriadneTools(session, homeDir); } catch { /* Built-in tools remain available. */ }
     reply.hijack();
     reply.raw.writeHead(200, {
       'content-type': 'text/event-stream; charset=utf-8',
@@ -112,30 +165,37 @@ function registerChat(app: FastifyInstance, harness: AriadneHarness, homeDir: st
       connection: 'keep-alive',
       'x-accel-buffering': 'no',
     });
-    const unsubscribe = session.onEvent((event: SessionEvent) => reply.raw.write(`data: ${JSON.stringify(event)}\n\n`));
+    let finished = false;
+    const writeEvent = (payload: unknown): void => {
+      if (!finished && !reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+    const onDisconnect = (): void => {
+      if (!finished) void session.cancel();
+    };
+    request.raw.once('close', onDisconnect);
+    const unsubscribe = session.onEvent((event: SessionEvent) => writeEvent(event));
     try {
       await session.promptWithSkills(body.prompt, [{ name: 'ariadne' }]);
-      reply.raw.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      writeEvent({ type: 'done' });
     } catch (error) {
-      reply.raw.write(`data: ${JSON.stringify({ type: 'error', code: 'turn_failed', message: error instanceof Error ? error.message : String(error) })}\n\n`);
+      writeEvent({ type: 'error', code: 'turn_failed', message: error instanceof Error ? error.message : String(error) });
     } finally {
+      finished = true;
+      request.raw.off('close', onDisconnect);
       unsubscribe();
-      reply.raw.end();
+      if (!reply.raw.writableEnded) reply.raw.end();
     }
   });
-  app.post('/api/v1/sessions/:id/cancel', async (request) => {
-    const session = getSession(harness, homeDir, (request.params as { id: string }).id);
-    await session?.cancel();
+  app.post('/api/v1/sessions/:id/cancel', async (request, reply) => {
+    const session = harness.getSession((request.params as { id: string }).id);
+    if (session === undefined) return reply.code(404).send({ error: 'Session not found' });
+    await session.cancel();
     return { ok: true };
   });
 }
 
-function getSession(harness: AriadneHarness, homeDir: string, id: string): AriadneSession | undefined {
-  return harness.getSession(id) ?? restoreSession(homeDir, id);
-}
-
 function sessionView(session: AriadneSession) {
-  return { id: session.id, title: session.title, workDir: session.workDir, model: session.model, createdAt: session.createdAt, updatedAt: session.updatedAt };
+  return session.summary();
 }
 
 function registerCapabilities(app: FastifyInstance, homeDir: string): void {
@@ -152,16 +212,27 @@ function registerCapabilities(app: FastifyInstance, homeDir: string): void {
     try { return installPlugin(homeDir, resolveUserPath(body.source)); }
     catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
   });
-  app.post('/api/v1/plugins/:id/enable', async (request) => setPluginEnabled(homeDir, (request.params as { id: string }).id, true, bundledRoot));
-  app.post('/api/v1/plugins/:id/disable', async (request) => setPluginEnabled(homeDir, (request.params as { id: string }).id, false, bundledRoot));
+  app.post('/api/v1/plugins/:id/enable', async (request, reply) => {
+    try { return setPluginEnabled(homeDir, (request.params as { id: string }).id, true, bundledRoot); }
+    catch (error) { return reply.code(404).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
+  app.post('/api/v1/plugins/:id/disable', async (request, reply) => {
+    try { return setPluginEnabled(homeDir, (request.params as { id: string }).id, false, bundledRoot); }
+    catch (error) { return reply.code(404).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
 
   app.get('/api/v1/workspaces', async () => ({ items: workspaces() }));
   app.get('/api/v1/workspaces/:id/skills', async (request, reply) => {
     const workspace = workspaces().find((entry) => entry.id === (request.params as { id: string }).id);
     if (workspace === undefined) return reply.code(404).send({ error: 'Workspace not found' });
-    const config = readConfig(homeDir);
-    const directories = [path.join(findPackageRoot(), 'skills'), ...(config.extra_skill_dirs ?? [])];
-    return { skills: discoverSkills(directories).map((skill) => ({ name: skill.name, description: skill.description, source: 'builtin', scopes: ['web'] })) };
+    return {
+      skills: resolveAvailableSkills(homeDir).map((skill) => ({
+        name: skill.name,
+        description: skill.description,
+        source: skill.source.includes(`${path.sep}plugins${path.sep}`) ? 'plugin' : 'builtin',
+        scopes: ['web'],
+      })),
+    };
   });
 
   app.get('/api/v2/mcp/servers', async () => mcpServers(homeDir));
@@ -174,7 +245,7 @@ function registerCapabilities(app: FastifyInstance, homeDir: string): void {
       ? { transport: 'stdio', command: server.command, args: server.args ?? [], env: server.env ?? {} }
       : { transport: server.transport, url: server.url };
     current.mcpServers = { ...current.mcpServers, [server.name]: config };
-    writeFileSync(file, `${JSON.stringify(current, null, 2)}\n`, { mode: 0o600 });
+    atomicWriteJson(file, current);
     return { ok: true };
   });
   app.post('/api/v2/mcp/servers:test', async (request) => {
@@ -192,36 +263,68 @@ function registerCapabilities(app: FastifyInstance, homeDir: string): void {
 }
 
 function registerCampaigns(app: FastifyInstance, runner: CampaignRunner, homeDir: string): void {
+  const serializeDetail = (campaign: ReturnType<typeof loadCampaign>) => (
+    campaign === undefined ? undefined : { ...campaign, openGate: runner.openGate(campaign) ?? null }
+  );
   app.get('/api/v1/campaigns', async () => ({ campaigns: listCampaigns(homeDir).map((campaign) => ({
     id: campaign.id, title: campaign.title, status: campaign.status, stage: campaign.stage,
     updatedAt: campaign.updatedAt, usedJobs: campaign.budget.usedJobs, maxJobs: campaign.budget.maxJobs,
-    candidateCount: campaign.candidates.length,
+    candidateCount: campaign.candidates.length, researchTaskId: campaign.researchTaskId,
   })) }));
   app.post('/api/v1/campaigns', async (request, reply) => {
     const body = request.body as { project?: unknown; start?: boolean };
     if (body.project === undefined) return reply.code(400).send({ error: 'Campaign project is required' });
     try {
       const campaign = runner.create(body.project);
-      return body.start === true ? runner.start(campaign.id) : campaign;
+      return serializeDetail(body.start === true ? runner.start(campaign.id) : campaign);
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
     }
   });
   app.get('/api/v1/campaigns/:id', async (request, reply) => {
     const campaign = loadCampaign(homeDir, (request.params as { id: string }).id);
-    return campaign ?? reply.code(404).send({ error: 'Campaign not found' });
+    return serializeDetail(campaign) ?? reply.code(404).send({ error: 'Campaign not found' });
   });
   app.post('/api/v1/campaigns/:id/start', async (request, reply) => {
-    try { return runner.start((request.params as { id: string }).id); }
+    try { return serializeDetail(runner.start((request.params as { id: string }).id)); }
     catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
   });
   app.post('/api/v1/campaigns/:id/pause', async (request, reply) => {
-    try { return runner.pause((request.params as { id: string }).id); }
+    try { return serializeDetail(runner.pause((request.params as { id: string }).id)); }
     catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
   });
+  app.post('/api/v1/campaigns/:id/gate', async (request, reply) => {
+    const body = (request.body ?? {}) as { action?: string; reason?: string; resume?: boolean };
+    if (body.action !== 'approve' && body.action !== 'revise' && body.action !== 'proceed_without_esm') {
+      return reply.code(400).send({ error: 'action must be approve, revise, or proceed_without_esm' });
+    }
+    try {
+      const updated = await runner.respondGate((request.params as { id: string }).id, {
+        action: body.action,
+        reason: body.reason,
+        resume: body.resume,
+      });
+      return serializeDetail(updated);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  app.post('/api/v1/campaigns/:id/approve', async (request, reply) => {
+    const body = (request.body ?? {}) as { reason?: string; resume?: boolean };
+    try {
+      const updated = await runner.respondGate((request.params as { id: string }).id, {
+        action: 'approve',
+        reason: body.reason,
+        resume: body.resume,
+      });
+      return serializeDetail(updated);
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
   app.post('/api/v1/campaigns/:id/cancel', async (request, reply) => {
-    const body = request.body as { reason?: string };
-    try { return await runner.cancel((request.params as { id: string }).id, body.reason?.trim() || 'Cancelled by researcher.'); }
+    const body = (request.body ?? {}) as { reason?: string };
+    try { return serializeDetail(await runner.cancel((request.params as { id: string }).id, body.reason?.trim() || 'Cancelled by researcher.')); }
     catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
   });
   app.get('/api/v1/campaigns/:id/report', async (request, reply) => {

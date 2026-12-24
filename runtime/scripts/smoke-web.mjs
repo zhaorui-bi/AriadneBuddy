@@ -70,13 +70,20 @@ try {
   assert.equal((await fetch(`${origin}/research/session`)).status, 200);
   assert.equal((await fetch(`${origin}/api/v1/sessions`)).status, 401);
 
-  const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  const headers = { authorization: `Bearer ${token}` };
   const request = async (route, init = {}) => {
-    const response = await fetch(`${origin}${route}`, { ...init, headers: { ...headers, ...init.headers } });
+    const reqHeaders = init.body === undefined
+      ? { ...headers, ...init.headers }
+      : { ...headers, 'content-type': 'application/json', ...init.headers };
+    const response = await fetch(`${origin}${route}`, { ...init, headers: reqHeaders });
     const payload = await response.json().catch(() => null);
     assert.equal(response.status, 200, JSON.stringify(payload));
     return payload;
   };
+
+  const meta = await request('/api/v1/meta');
+  assert.equal(meta.defaultModel, 'fixture/model');
+  assert.ok(meta.models.some((entry) => entry.alias === 'fixture/model'));
 
   const catalog = await request('/api/v1/plugins/marketplace');
   assert.ok(catalog.entries.some((entry) => entry.id === 'ariadne-eukaryotic-discovery'));
@@ -108,15 +115,25 @@ try {
   assert.equal(campaign.stage, 'intake');
   const campaignDetail = await request(`/api/v1/campaigns/${campaign.id}`);
   assert.equal(campaignDetail.title, 'Web campaign fixture');
+  assert.equal(campaignDetail.openGate, null);
   await request(`/api/v1/campaigns/${campaign.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: 'Clean up Web campaign fixture' }) });
 
   const session = await request('/api/v1/sessions', { method: 'POST', body: '{}' });
+  const renamed = await request(`/api/v1/sessions/${session.id}`, {
+    method: 'PATCH', body: JSON.stringify({ title: 'Renamed fixture session' }),
+  });
+  assert.equal(renamed.title, 'Renamed fixture session');
+  const sessions = await request('/api/v1/sessions');
+  assert.ok(sessions.some((entry) => entry.id === session.id && entry.title === 'Renamed fixture session'));
   const stream = await fetch(`${origin}/api/v1/sessions/${session.id}/messages`, {
-    method: 'POST', headers, body: JSON.stringify({ prompt: 'Reply with the fixture response.' }),
+    method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ prompt: 'Reply with the fixture response.' }),
   });
   assert.equal(stream.status, 200);
   const text = await stream.text();
   assert.match(text, /Native runtime fixture response\./);
+  await request(`/api/v1/sessions/${session.id}`, { method: 'DELETE' });
+  const afterDelete = await request('/api/v1/sessions');
+  assert.equal(afterDelete.some((entry) => entry.id === session.id), false);
 
   const created = await request('/api/v1/ariadne/research', {
     method: 'POST', body: JSON.stringify({ requestId: 'native-web-smoke', objective: 'Verify native Desk task creation', requestFile: 'request.json', maxJobs: 1 }),

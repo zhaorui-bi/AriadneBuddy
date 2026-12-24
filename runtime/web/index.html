@@ -24,11 +24,31 @@
           <button id="new-session" class="nav-item" type="button"><span aria-hidden="true">＋</span><span data-copy="newSession">New session</span></button>
           <button id="open-campaigns" class="nav-item" type="button"><span aria-hidden="true">◎</span><span data-copy="campaigns">Campaigns</span></button>
           <button id="open-programs" class="nav-item" type="button"><span aria-hidden="true">◇</span><span data-copy="programs">Discovery programs</span></button>
+          <button id="open-desk" class="nav-item" type="button"><span aria-hidden="true">⌘</span><span data-copy="researchDesk">Research Desk</span></button>
           <button id="open-capabilities" class="nav-item" type="button"><span aria-hidden="true">▦</span><span data-copy="capabilities">Capabilities</span></button>
         </nav>
-        <div class="session-heading"><span data-copy="sessions">Sessions</span><button id="refresh-sessions" class="icon-button" type="button" aria-label="Refresh sessions">↻</button></div>
-        <div id="session-list" class="session-list" aria-live="polite"></div>
-        <div class="sidebar-footer"><span id="workspace-name">Workspace</span><span class="version">0.1.0-beta.1</span></div>
+        <div class="sidebar-scroll">
+          <div class="session-heading">
+            <span data-copy="sessions">Sessions</span>
+            <button id="refresh-sessions" class="icon-button" type="button" aria-label="Refresh sessions">↻</button>
+          </div>
+          <div id="session-list" class="session-list" aria-live="polite"></div>
+
+          <div class="session-heading">
+            <span data-copy="researchTasks">Research tasks</span>
+          </div>
+          <div id="research-list" class="session-list" aria-live="polite"></div>
+        </div>
+        <div class="sidebar-footer">
+          <div class="sidebar-meta">
+            <span id="workspace-name">Workspace</span>
+            <span id="app-version" class="version">0.1.0-beta.1</span>
+          </div>
+          <div class="sidebar-prefs">
+            <button id="toggle-locale" class="pref-button" type="button" aria-label="Switch language">中/EN</button>
+            <button id="toggle-scheme" class="pref-button" type="button" aria-label="Toggle color scheme">☀</button>
+          </div>
+        </div>
       </aside>
       <main class="main">
         <header class="mobile-header"><button id="mobile-menu" type="button" aria-label="Open navigation">☰</button><span>AriadneBuddy</span></header>
@@ -41,7 +61,16 @@
           </div>
           <form id="composer" class="composer">
             <textarea id="prompt" rows="3" placeholder="Ask a research question or add files…" aria-label="Research prompt"></textarea>
-            <div class="composer-foot"><span id="composer-status" class="composer-status"></span><button id="send" type="submit" data-copy="send">Send</button></div>
+            <div class="composer-foot">
+              <div class="composer-left">
+                <select id="model-select" class="model-select" aria-label="Model" hidden></select>
+                <span id="composer-status" class="composer-status"></span>
+              </div>
+              <div class="composer-actions">
+                <button id="stop" class="stop-button" type="button" data-copy="stop" hidden>Stop</button>
+                <button id="send" type="submit" data-copy="send">Send</button>
+              </div>
+            </div>
           </form>
         </section>
         <section id="frame-view" class="frame-view" hidden>
