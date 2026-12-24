@@ -28,6 +28,7 @@ export const campaignProjectInput = z.strictObject({
   validationEndpoint: z.string().trim().max(1_000).optional(),
   autoApprove: z.boolean().optional(),
   allowEsmWaiver: z.boolean().optional(),
+  synthesisMode: z.enum(['auto', 'deterministic']).optional(),
   budget: z.strictObject({
     maxJobs: z.number().int().min(1).max(16),
     maxWallMinutes: z.number().int().min(1).max(1_440),

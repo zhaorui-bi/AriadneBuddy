@@ -66,6 +66,12 @@
           <label><span data-copy="validationEndpoint">Validation endpoint</span><input id="campaign-validation" maxlength="1000" /></label>
           <label><span data-copy="maxJobs">Maximum jobs</span><input id="campaign-max-jobs" type="number" min="1" max="16" value="6" required /></label>
           <label><span data-copy="maxWallMinutes">Wall-clock limit (minutes)</span><input id="campaign-max-wall" type="number" min="1" max="1440" value="60" required /></label>
+          <label><span data-copy="synthesisMode">Stage synthesis</span>
+            <select id="campaign-synthesis-mode">
+              <option value="auto" data-copy="synthesisAuto">Auto (model + fallback)</option>
+              <option value="deterministic" data-copy="synthesisDeterministic">Deterministic only</option>
+            </select>
+          </label>
           <label class="campaign-checkbox"><input id="campaign-auto-approve" type="checkbox" checked /><span data-copy="autoApprove">Automatically approve hypothesis and shortlist gates</span></label>
           <label class="campaign-checkbox"><input id="campaign-esm-waiver" type="checkbox" /><span data-copy="allowEsmWaiver">Allow ESM waiver when unavailable</span></label>
         </div>
@@ -80,7 +86,12 @@
     <dialog id="report-dialog" class="campaign-dialog report-dialog" aria-labelledby="report-title">
       <header class="campaign-dialog-head">
         <h2 id="report-title" data-copy="report">Run report</h2>
-        <button id="report-close" class="campaign-button campaign-quiet" type="button" data-copy="close">Close</button>
+        <div class="campaign-actions">
+          <button id="report-copy" class="campaign-button" type="button" data-copy="copyMarkdown">Copy Markdown</button>
+          <button id="report-download-md" class="campaign-button" type="button" data-copy="downloadMd">Download .md</button>
+          <button id="report-download-json" class="campaign-button" type="button" data-copy="downloadJson">Download .json</button>
+          <button id="report-close" class="campaign-button campaign-quiet" type="button" data-copy="close">Close</button>
+        </div>
       </header>
       <pre id="report-content" class="report-content"></pre>
     </dialog>

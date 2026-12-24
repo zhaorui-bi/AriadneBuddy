@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import type { ResearchTask } from '../ariadne/research';
 import { readResearchDeskArtifact } from '../ariadne/research';
+import { atomicWriteJson, atomicWriteText } from '../fs-utils';
 import { packageVersion } from '../paths';
 import { campaignArtifactsDir, fingerprintFile } from './store';
-import type { CampaignRecord } from './types';
+import type { CampaignArtifact, CampaignRecord } from './types';
 
 export interface CampaignReport {
   readonly schemaVersion: 1;
@@ -31,10 +32,23 @@ export interface CampaignReport {
   readonly artifacts: readonly { readonly label: string; readonly path: string; readonly sha256: string }[];
 }
 
+function dedupeArtifacts(items: readonly CampaignArtifact[]): CampaignArtifact[] {
+  const seen = new Set<string>();
+  const result: CampaignArtifact[] = [];
+  for (const item of items) {
+    const key = `${item.path}\0${item.sha256}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
 export function generateCampaignReport(homeDir: string, record: CampaignRecord, researchTask?: ResearchTask): CampaignRecord {
   const experimentDesigns = researchTask === undefined ? [] : extractExperimentDesigns(homeDir, researchTask);
-  const artifacts = record.stages.flatMap((stage) => stage.artifacts);
-  const workDir = researchTask?.mandate.workDir ?? process.cwd();
+  const artifacts = dedupeArtifacts(record.stages.flatMap((stage) => stage.artifacts));
+  const rawWorkDir = researchTask?.mandate.workDir ?? process.cwd();
+  const workDir = existsSync(rawWorkDir) ? realpathSync(rawWorkDir) : path.resolve(rawWorkDir);
   const inputFingerprints = [
     ...record.project.inputProteins.map((file) => fingerprintInput(workDir, file)),
     fingerprintInput(workDir, record.project.queryHmm),
@@ -43,17 +57,21 @@ export function generateCampaignReport(homeDir: string, record: CampaignRecord, 
   const startedAt = record.budget.startedAt === undefined ? Date.parse(record.createdAt) : Date.parse(record.budget.startedAt);
   const wallMinutes = Number.isFinite(startedAt) ? Math.max(0, Math.round((Date.now() - startedAt) / 60_000)) : 0;
   const negativeFindings = extractLiteratureGaps(homeDir, researchTask);
+  const completedAt = new Date().toISOString();
+  const completedStages = record.stages.map((stage) => stage.stage === 'report'
+    ? { ...stage, status: 'completed' as const, finishedAt: completedAt, summary: 'Run report generated.' }
+    : stage);
   const report: CampaignReport = {
     schemaVersion: 1,
     kind: 'ariadne.campaign-report',
     campaignId: record.id,
     title: record.title,
-    generatedAt: new Date().toISOString(),
+    generatedAt: completedAt,
     project: record.project,
-    status: record.status,
+    status: 'completed',
     researchTaskId: record.researchTaskId,
     budget: record.budget,
-    stages: record.stages,
+    stages: completedStages,
     decisions: record.decisions,
     candidates: record.candidates,
     experimentDesigns,
@@ -85,18 +103,21 @@ export function generateCampaignReport(homeDir: string, record: CampaignRecord, 
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const jsonPath = path.join(directory, 'run-report.json');
   const markdownPath = path.join(directory, 'run-report.md');
-  writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 });
-  writeFileSync(markdownPath, renderMarkdown(report), { mode: 0o600 });
+  atomicWriteJson(jsonPath, report);
+  atomicWriteText(markdownPath, renderMarkdown(report), { mode: 0o600 });
   return {
     ...record,
     status: 'completed',
     stage: 'report',
-    stages: record.stages.map((stage) => stage.stage === 'report'
-      ? { ...stage, status: 'completed', finishedAt: new Date().toISOString(), summary: 'Run report generated.', artifacts: [
-        ...stage.artifacts,
-        { label: 'Run report JSON', path: jsonPath, sha256: fingerprintFile(jsonPath) },
-        { label: 'Run report Markdown', path: markdownPath, sha256: fingerprintFile(markdownPath) },
-      ] }
+    stages: completedStages.map((stage) => stage.stage === 'report'
+      ? {
+        ...stage,
+        artifacts: dedupeArtifacts([
+          ...stage.artifacts,
+          { label: 'Run report JSON', path: jsonPath, sha256: fingerprintFile(jsonPath) },
+          { label: 'Run report Markdown', path: markdownPath, sha256: fingerprintFile(markdownPath) },
+        ]),
+      }
       : stage),
     report: { jsonPath, markdownPath },
     error: undefined,
@@ -108,7 +129,11 @@ function extractExperimentDesigns(homeDir: string, task: ResearchTask): readonly
   if (artifact === undefined) return [];
   try {
     const artifactId = `stage-${String(artifact.iteration)}-${artifact.stage}-${artifact.sha256.slice(0, 16)}`;
-    const result = readResearchDeskArtifact({ homeDir, jobsRoot: task.mandate.jobsRoot, env: process.env }, task.id, artifactId);
+    const result = readResearchDeskArtifact(
+      { homeDir, jobsRoot: task.mandate.jobsRoot, env: { ...process.env, ARIADNE_HOME: homeDir, ARIADNE_WORKDIR: task.mandate.workDir } },
+      task.id,
+      artifactId,
+    );
     const designs = result?.content['designs'];
     return Array.isArray(designs) ? designs : [];
   } catch { return []; }
@@ -128,7 +153,8 @@ function fingerprintInput(workDir: string, value: string): { readonly path: stri
 function fingerprintDirectory(directory: string): string {
   const hash = createHash('sha256');
   const visit = (current: string, prefix = ''): void => {
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
+    const entries = readdirSync(current, { withFileTypes: true }).toSorted((left, right) => left.name.localeCompare(right.name));
+    for (const entry of entries) {
       const absolute = path.join(current, entry.name);
       const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
       if (entry.isSymbolicLink()) throw new Error(`Symbolic link in reference directory: ${relative}`);
@@ -151,7 +177,11 @@ function extractLiteratureGaps(homeDir: string, task: ResearchTask | undefined):
   if (artifact === undefined) return [];
   try {
     const artifactId = `stage-${String(artifact.iteration)}-${artifact.stage}-${artifact.sha256.slice(0, 16)}`;
-    const result = readResearchDeskArtifact({ homeDir, jobsRoot: task.mandate.jobsRoot, env: process.env }, task.id, artifactId);
+    const result = readResearchDeskArtifact(
+      { homeDir, jobsRoot: task.mandate.jobsRoot, env: { ...process.env, ARIADNE_HOME: homeDir, ARIADNE_WORKDIR: task.mandate.workDir } },
+      task.id,
+      artifactId,
+    );
     const gaps = result?.content['gaps'];
     return Array.isArray(gaps) ? gaps.filter((gap): gap is string => typeof gap === 'string') : [];
   } catch { return []; }

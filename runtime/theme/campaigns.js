@@ -13,17 +13,21 @@ const strings = {
     clustered: 'Clustered core enzyme', nonClustered: 'Non-clustered post-modification', crossKingdom: 'Cross-kingdom symbiosis', unknown: 'Unknown / broad mining',
     sourceCompartments: 'Source compartments', inputProteins: 'Protein FASTA paths', queryHmm: 'Query HMM path', referenceDir: 'Reference directory',
     sources: 'Literature sources', validationEndpoint: 'Validation endpoint', maxJobs: 'Maximum jobs', maxWallMinutes: 'Wall-clock limit (minutes)',
+    synthesisMode: 'Stage synthesis', synthesisAuto: 'Auto (model + fallback)', synthesisDeterministic: 'Deterministic only',
     autoApprove: 'Automatically approve hypothesis and shortlist gates', allowEsmWaiver: 'Allow ESM waiver when unavailable',
     empty: 'No campaigns yet. Create a project to start an autonomous discovery run.', select: 'Select a campaign to inspect its run.',
     stage: 'Stage', status: 'Status', candidates: 'Candidates', decisions: 'Decision record', timeline: 'Stage timeline',
     budget: 'Budget', usedJobs: '{used}/{max} jobs', candidateCount: '{count} candidates', report: 'Run report',
     reportReady: 'The campaign report is ready.', reportPending: 'The report will be available after experimental design is frozen.',
-    openReport: 'Open report', start: 'Start / resume', pause: 'Pause', cancelCampaign: 'Cancel campaign',
+    openReport: 'Open report', openDesk: 'Open in Research Desk', start: 'Start / resume', pause: 'Pause', cancelCampaign: 'Cancel campaign',
     confirmCancel: 'Cancel this campaign? Assigned computation will be stopped.', cancelled: 'Campaign cancelled.',
     created: 'Campaign created and started.', failed: 'The campaign request failed.', loading: 'Loading campaigns…',
     sequence: 'Sequence', rank: 'Rank', score: 'Score', classification: 'Classification', evidence: 'Evidence', limitations: 'Limitations',
     noCandidates: 'No candidates have been nominated yet.', noDecisions: 'No decisions recorded yet.',
     error: 'Error', updated: 'Updated', project: 'Project brief', source: 'Source', validation: 'Validation endpoint',
+    pendingGate: 'Pending researcher gate', gateReasonPlaceholder: 'Optional rationale for the decision log…',
+    approveGate: 'Approve & resume', waiveEsmGate: 'Waive ESM & resume', gateApplied: 'Gate decision recorded.',
+    copyMarkdown: 'Copy Markdown', downloadMd: 'Download .md', downloadJson: 'Download .json', copied: 'Report copied to clipboard.',
   },
   zh: {
     eyebrow: '自主科学发现', title: '研究发现计划',
@@ -35,17 +39,21 @@ const strings = {
     clustered: '成簇核心酶', nonClustered: '非簇后修饰酶', crossKingdom: '跨界共生途径', unknown: '未知 / 普查挖掘',
     sourceCompartments: '来源区室', inputProteins: '蛋白 FASTA 路径', queryHmm: '查询 HMM 路径', referenceDir: '参照目录',
     sources: '文献来源', validationEndpoint: '验证终点', maxJobs: '最大作业数', maxWallMinutes: '墙钟时间上限（分钟）',
+    synthesisMode: '阶段产物生成', synthesisAuto: '自动（模型增强 + 确定性回退）', synthesisDeterministic: '仅确定性模板',
     autoApprove: '自动批准假说与候选名单门禁', allowEsmWaiver: 'ESM 不可用时允许豁免',
     empty: '暂无研究计划。创建项目即可启动自主发现运行。', select: '选择一项研究计划查看运行详情。',
     stage: '阶段', status: '状态', candidates: '候选', decisions: '决策记录', timeline: '阶段时间线',
     budget: '预算', usedJobs: '{used}/{max} 个作业', candidateCount: '{count} 个候选', report: '运行报告',
     reportReady: '运行报告已生成。', reportPending: '实验设计冻结后即可生成报告。',
-    openReport: '查看报告', start: '启动 / 继续', pause: '暂停', cancelCampaign: '取消计划',
+    openReport: '查看报告', openDesk: '在研究台打开', start: '启动 / 继续', pause: '暂停', cancelCampaign: '取消计划',
     confirmCancel: '确定取消这项研究计划吗？已分配的计算将停止。', cancelled: '研究计划已取消。',
     created: '研究计划已创建并启动。', failed: '研究计划请求失败。', loading: '正在读取研究计划…',
     sequence: '序列', rank: '排名', score: '得分', classification: '分类', evidence: '证据', limitations: '局限性',
     noCandidates: '尚未提名候选。', noDecisions: '暂无决策记录。',
     error: '错误', updated: '更新于', project: '项目简报', source: '来源', validation: '验证终点',
+    pendingGate: '待研究者审批门禁', gateReasonPlaceholder: '可选：填写记入决策日志的理由…',
+    approveGate: '批准并继续', waiveEsmGate: '豁免 ESM 并继续', gateApplied: '门禁决策已记录。',
+    copyMarkdown: '复制 Markdown', downloadMd: '下载 .md', downloadJson: '下载 .json', copied: '已复制 Markdown 报告。',
   },
 };
 
@@ -76,6 +84,7 @@ const reportDialog = get('report-dialog');
 let selected = new URLSearchParams(location.search).get('campaign');
 if (selected && !CAMPAIGN_ID.test(selected)) selected = null;
 let pollTimer;
+let currentReport = null;
 
 function credential() {
   try {
@@ -112,6 +121,15 @@ function localize() {
 }
 
 function toast(message) { status.textContent = message; }
+
+function openResearchDesk(taskId) {
+  if (!taskId) return;
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: 'ariadne:session', taskId }, location.origin);
+  } else {
+    location.href = `/research/session?task=${encodeURIComponent(taskId)}`;
+  }
+}
 
 async function refreshList() {
   const { campaigns } = await api('');
@@ -152,6 +170,12 @@ function renderDetail(campaign) {
   titleBlock.append(element('h2', '', campaign.title));
   titleBlock.append(element('p', 'campaign-detail-sub', `${campaign.project.organism} · ${campaign.project.compoundClass} · ${campaign.project.enzymeRole}`));
   const actions = element('div', 'campaign-detail-actions');
+  if (campaign.researchTaskId) {
+    const desk = element('button', 'campaign-button', copy.openDesk);
+    desk.type = 'button';
+    desk.addEventListener('click', () => openResearchDesk(campaign.researchTaskId));
+    actions.append(desk);
+  }
   if (!['completed', 'cancelled'].includes(campaign.status)) {
     const start = element('button', 'campaign-button campaign-primary', copy.start);
     start.type = 'button';
@@ -188,6 +212,40 @@ function renderDetail(campaign) {
   );
   detail.append(budget);
   if (campaign.error) detail.append(element('p', 'campaign-form-error', campaign.error));
+
+  if (campaign.status === 'waiting' && campaign.openGate) {
+    const gate = campaign.openGate;
+    const gateCard = element('section', 'campaign-gate-card');
+    gateCard.append(
+      element('strong', '', `${copy.pendingGate} · ${stageLabels[gate.stage] ?? gate.stage}`),
+      element('p', '', gate.message),
+    );
+    const reasonInput = document.createElement('input');
+    reasonInput.type = 'text';
+    reasonInput.placeholder = copy.gateReasonPlaceholder;
+    gateCard.append(reasonInput);
+    const gateActions = element('div', 'campaign-detail-actions');
+    if (Array.isArray(gate.allowedActions) && gate.allowedActions.includes('approve')) {
+      const approveBtn = element('button', 'campaign-button campaign-primary', copy.approveGate);
+      approveBtn.type = 'button';
+      approveBtn.addEventListener('click', () => respondGate(campaign.id, 'approve', reasonInput.value));
+      gateActions.append(approveBtn);
+    }
+    if (Array.isArray(gate.allowedActions) && gate.allowedActions.includes('proceed_without_esm')) {
+      const waiveBtn = element('button', 'campaign-button campaign-primary', copy.waiveEsmGate);
+      waiveBtn.type = 'button';
+      waiveBtn.addEventListener('click', () => respondGate(campaign.id, 'proceed_without_esm', reasonInput.value));
+      gateActions.append(waiveBtn);
+    }
+    if (campaign.researchTaskId) {
+      const reviewBtn = element('button', 'campaign-button', copy.openDesk);
+      reviewBtn.type = 'button';
+      reviewBtn.addEventListener('click', () => openResearchDesk(campaign.researchTaskId));
+      gateActions.append(reviewBtn);
+    }
+    gateCard.append(gateActions);
+    detail.append(gateCard);
+  }
 
   const project = element('section', 'campaign-section');
   project.append(element('h3', '', copy.project));
@@ -272,12 +330,31 @@ async function act(id, action) {
   } catch (error) { toast(error.message); }
 }
 
+async function respondGate(id, action, reason) {
+  try {
+    await api(`/${encodeURIComponent(id)}/gate`, { action, reason: reason?.trim() || undefined, resume: true });
+    toast(copy.gateApplied);
+    await openCampaign(id);
+  } catch (error) { toast(error.message); }
+}
+
 async function openReport(id) {
   try {
     const report = await api(`/${encodeURIComponent(id)}/report`);
+    currentReport = { id, ...report };
     get('report-content').textContent = report.markdown;
     reportDialog.showModal();
   } catch (error) { toast(error.message); }
+}
+
+function downloadText(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 function schedulePoll() {
@@ -312,6 +389,7 @@ function projectFromForm() {
     referenceDir: get('campaign-reference-dir').value.trim(),
     sources,
     validationEndpoint: get('campaign-validation').value.trim() || undefined,
+    synthesisMode: get('campaign-synthesis-mode')?.value || 'auto',
     autoApprove: get('campaign-auto-approve').checked,
     allowEsmWaiver: get('campaign-esm-waiver').checked,
     budget: { maxJobs: Number(get('campaign-max-jobs').value), maxWallMinutes: Number(get('campaign-max-wall').value) },
@@ -340,6 +418,21 @@ get('campaign-cancel-form').addEventListener('click', () => dialog.close());
 get('campaign-refresh').addEventListener('click', () => refreshList().catch((error) => toast(error.message)));
 get('campaign-close').addEventListener('click', () => window.parent.postMessage({ type: 'ariadne:close-campaigns' }, location.origin));
 get('report-close').addEventListener('click', () => reportDialog.close());
+get('report-copy')?.addEventListener('click', async () => {
+  if (!currentReport) return;
+  try {
+    await navigator.clipboard.writeText(currentReport.markdown);
+    toast(copy.copied);
+  } catch { toast(copy.failed); }
+});
+get('report-download-md')?.addEventListener('click', () => {
+  if (!currentReport) return;
+  downloadText(`${currentReport.id}-report.md`, currentReport.markdown, 'text/markdown;charset=utf-8');
+});
+get('report-download-json')?.addEventListener('click', () => {
+  if (!currentReport) return;
+  downloadText(`${currentReport.id}-report.json`, `${JSON.stringify(currentReport.json, null, 2)}\n`, 'application/json;charset=utf-8');
+});
 
 localize();
 void refreshList()
