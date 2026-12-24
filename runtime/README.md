@@ -6,30 +6,31 @@ Version: `0.1.0-beta.1`
 
 It provides:
 
-- persistent sessions and a provider-neutral event stream;
-- OpenAI-compatible, OpenAI Responses, and Anthropic Messages providers;
+- persistent atomic sessions, per-turn cancellation, and a provider-neutral event stream;
+- SSE streaming adapters for OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages (with automatic JSON fallback and multi-turn tool-call serialization);
 - bounded file, search, and shell tools;
-- standard MCP client and server support;
-- `ariadne.plugin.json` plugin management;
-- Markdown skill discovery;
-- the Research Desk, Discovery Programs, Capabilities, and Chat Web surfaces;
+- standard MCP client and server support (including enabled plugin MCP servers);
+- `ariadne.plugin.json` plugin management and built-in/plugin Markdown skill discovery;
+- the Research Desk, Campaigns, Discovery Programs, Capabilities, and Chat Web surfaces;
 - the deterministic Ariadne science controller, jobs, provenance, and Python adapter;
-- CLI and Electron entry points used by the repository root.
+- autonomous discovery campaigns with startup recovery, gate controls, optional model-assisted synthesis (`synthesisMode`), and Markdown/JSON reports;
+- CLI, REPL slash commands, and Electron entry points used by the repository root.
 
 ## Commands
 
 | Command | Behavior |
 | --- | --- |
-| `ariadnebuddy tui` | native persistent terminal workbench |
-| `ariadnebuddy run "<prompt>"` | one-shot session; streams one response and exits |
-| `ariadnebuddy chat` | lightweight persistent REPL |
-| `ariadnebuddy web` | native local Web server and Ariadne-owned UI |
-| `ariadnebuddy doctor` | installation and configuration checks |
-| `ariadnebuddy onboard` | provider, backend, MCP, and skill setup |
+| `ariadnebuddy tui [options]` | native persistent terminal workbench (`--session`, `--model`, `--workdir`, `--permission`, `--home`) |
+| `ariadnebuddy run "<prompt>"` | one-shot session; streams one response and exits (`--session`, `--quiet`, `--json`) |
+| `ariadnebuddy chat [options]` | lightweight persistent REPL with `/help`, `/sessions`, `/use`, `/model`, `/tools`, `/skills`, `/clear` |
+| `ariadnebuddy web [options]` | native local Web server and Ariadne-owned UI |
+| `ariadnebuddy campaign <action>` | create, list, inspect, start, pause, approve gates, cancel, and read reports for discovery campaigns |
 | `ariadnebuddy research <action>` | model-free research task control |
-| `ariadnebuddy tools` | MCP tool catalog |
-| `ariadnebuddy config show` | effective configuration |
-| `ariadnebuddy reset` | printed deletion plan; requires `--yes` |
+| `ariadnebuddy doctor [options]` | installation, backend, and provider checks |
+| `ariadnebuddy onboard [options]` | provider, backend, MCP, and skill setup |
+| `ariadnebuddy tools [--json]` | MCP tool catalog |
+| `ariadnebuddy config show [--json]` | effective configuration |
+| `ariadnebuddy reset [--yes]` | printed deletion plan; requires `--yes` |
 
 ## Development
 
@@ -43,6 +44,7 @@ npm run typecheck
 npm run lint
 npm run smoke:web
 npm run smoke:research
+npm run smoke:campaign
 npm run smoke:mcp
 ```
 
@@ -53,23 +55,23 @@ npm run smoke:mcp
 
 | Path | Purpose |
 | --- | --- |
-| `src/harness.ts` | sessions, tool loop, events, persistence |
-| `src/model.ts` | HTTP model provider adapters |
-| `src/config.ts` | TOML configuration and diagnostics |
-| `src/tools.ts` | bounded built-in tools |
-| `src/server.ts` | native Fastify server and authentication |
+| `src/harness.ts` | sessions, tool loop, events, skill/MCP attachment, atomic persistence |
+| `src/model.ts` | SSE streaming HTTP adapters for OpenAI Chat/Responses & Anthropic |
+| `src/config.ts` | TOML configuration, atomic writes, and diagnostics |
+| `src/tools.ts` | bounded built-in workspace file, search, and shell tools |
+| `src/server.ts` | native Fastify server, bearer authentication, session/campaign/meta APIs |
 | `src/research-web.ts` | Research Desk routes |
-| `src/plugins.ts` | Ariadne plugin manager |
-| `src/skills.ts` | skill discovery |
+| `src/plugins.ts` | Ariadne plugin manager and enabled plugin skills/MCP discovery |
+| `src/skills.ts` | deduplicated Markdown skill discovery |
 | `src/mcp/` | MCP server and client |
 | `src/ariadne/` | scientific tools, jobs, provenance, controller |
-| `src/campaigns/` | autonomous campaign store, runner, and reports |
+| `src/campaigns/` | autonomous campaign store, runner, reports, and CLI commands |
 | `backend/` | Python science adapter |
 | `plugins/` | bundled Ariadne plugins |
 | `skills/` | built-in Ariadne skills |
 | `theme/` | shared appearance and branded workspaces |
 | `web/` | Ariadne-owned Chat shell and static assets |
-| `test/` | runtime and scientific tests |
+| `test/` | runtime, campaign, CLI, and scientific tests |
 | `scripts/` | build, contract, and smoke checks |
 
 ## Environment

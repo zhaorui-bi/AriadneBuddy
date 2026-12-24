@@ -15,8 +15,9 @@ then a checkout-local `.venv` or `venv`, then `python3`/`python` on `PATH`.
 
 **What are the prerequisites?**
 Node.js ≥ 24.15 and npm 12. Python 3.10+ for the engines,
-`pip install ariadne-tps[esm]` for ESM2 scoring, and any OpenAI-compatible
-model API key — there are no login flows.
+`pip install ariadne-tps[esm]` for ESM2 scoring, and an API key for any
+OpenAI-compatible (Chat Completions or Responses) or Anthropic Messages model
+provider — there are no login flows.
 
 **Which interface should I use?**
 `ariadnebuddy web` for the branded browser workbench, the bare `ariadnebuddy`
@@ -72,9 +73,13 @@ default report still ends with `All required checks passed.`
 
 **Is the CLI surface script-friendly?**
 `ariadnebuddy run "<prompt>"` accepts `--quiet` (assistant text alone on
-stdout, progress on stderr) and `--json` (one structured envelope on stdout),
-plus `--model`, `--workdir`, and `--permission auto|manual|yolo`. The runtime
-does not enable remote telemetry.
+stdout, progress on stderr), `--json` (one structured envelope on stdout),
+`--session ID` (continue an existing session), `--model`, `--workdir`, and
+`--permission auto|manual|yolo`. `ariadnebuddy tui` and `chat` accept the same
+session flags and support slash commands (`/help`, `/sessions`, `/use`,
+`/model`, `/tools`, `/skills`, `/clear`). `ariadnebuddy campaign` and
+`ariadnebuddy research` provide model-free / scripted automation with `--json`.
+The runtime does not enable remote telemetry.
 
 **What do the exit codes mean?**
 `0` the command completed; `1` arguments were rejected, a required check
@@ -136,9 +141,13 @@ No. A nomination is a screened hypothesis with deterministic evidence
 product confirmation (GC-MS etc.) remain necessary — that is exactly what the
 experiment/validation stages record.
 
-**Can I run studies in batches?**
-Yes — see the `ariadne-campaign` skill for frozen question matrices, fair
-one-factor comparisons, and per-run fingerprints.
+**Can I run studies in batches or autonomously?**
+Yes — use **Campaigns** in the Web/desktop sidebar or the
+`ariadnebuddy campaign` CLI (`create`, `list`, `status`, `start`, `pause`,
+`approve`, `cancel`, `report`) for bounded multi-stage runs with startup
+recovery, gate decisions, optional model-assisted synthesis, and Markdown/JSON
+run reports. See [Campaign Runner](./CAMPAIGN_RUNNER.md) and the
+`ariadne-campaign` skill.
 
 ## Desktop
 

@@ -138,7 +138,7 @@
   <path class="flow" d="M900 590 V640 H857" marker-end="url(#arrow-ink)" />
   <path class="flow" d="M823 640 H637" marker-end="url(#arrow-ink)" />
   <path class="flow" d="M603 640 H417" marker-end="url(#arrow-ink)" />
-  <path class="flow" d="M384 640 H250 V594" marker-end="url(#arrow-ink)" />
+  <path class="flow" d="M384 640 H100 V594" marker-end="url(#arrow-ink)" />
 
   <use href="#laurel" transform="translate(730 170) scale(1.15)" />
   <use href="#laurel" transform="translate(730 640) scale(1.15)" />

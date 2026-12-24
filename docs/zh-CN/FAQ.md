@@ -14,8 +14,9 @@ openpyxl` 的 Python 环境。解释器先取 `ARIADNE_PYTHON`，再取检出内
 
 **前置条件是什么？**
 Node.js ≥ 24.15 与 npm 12；引擎侧 Python 3.10+，
-`pip install ariadne-tps[esm]` 启用 ESM2 打分；任意 OpenAI 兼容模型 API
-Key——没有登录流程。
+`pip install ariadne-tps[esm]` 启用 ESM2 打分；以及任意 OpenAI 兼容（Chat
+Completions 或 Responses）或 Anthropic Messages 模型提供方的 API Key——没有
+登录流程。
 
 **该用哪个界面？**
 `ariadnebuddy web` 是品牌化浏览器工作台；直接运行 `ariadnebuddy`（或
@@ -67,8 +68,11 @@ MCP 注册情况；加 `--json` 可供程序消费。
 
 **CLI 面对脚本友好吗？**
 `ariadnebuddy run "<prompt>"` 支持 `--quiet`（stdout 只保留助手文本，进度
-走 stderr）与 `--json`（stdout 输出单个结构化信封），以及 `--model`、
-`--workdir`、`--permission auto|manual|yolo`。运行时默认不启用远程遥测。
+走 stderr）、`--json`（stdout 输出单个结构化信封）、`--session ID`（续接
+已有会话），以及 `--model`、`--workdir`、`--permission auto|manual|yolo`。
+`ariadnebuddy tui` 与 `chat` 接受同样参数并提供 `/help`、`/sessions`、
+`/use`、`/model`、`/tools`、`/skills`、`/clear` 等斜杠命令；`campaign` 与
+`research` 子命令支持 `--json` 自动化调用。运行时不启用远程遥测。
 
 **退出码是什么含义？**
 `0` 命令正常完成；`1` 参数被拒绝、必需检查未通过或安装不完整；`130` 在
@@ -120,9 +124,12 @@ ESM2 语义打分不可用。闭环照常运行：控制器打开 `esm_unavailab
 与产物确证（GC-MS 等）仍然必要——这正是 experiment/validation 阶段所记录
 的内容。
 
-**能批量做研究吗？**
-可以——参见 `ariadne-campaign` 技能：冻结问题矩阵、公平的单因子对比、逐
-运行指纹。
+**能批量或自主运行研究吗？**
+可以——在 Web/桌面侧栏使用 **研究计划（Campaigns）**，或通过
+`ariadnebuddy campaign` 命令行（`create`、`list`、`status`、`start`、
+`pause`、`approve`、`cancel`、`report`）启动有预算边界的多阶段自主运行，
+支持重启恢复、门禁审批、可选模型辅助合成与 Markdown/JSON 运行报告。详见
+[Campaign Runner](../CAMPAIGN_RUNNER.md) 与 `ariadne-campaign` 技能。
 
 ## 桌面端
 

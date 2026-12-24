@@ -17,6 +17,21 @@ AriadneBuddy combines four layers:
 4. **Interaction layer** — CLI, persistent terminal REPL, Ariadne-owned Web UI,
    and Electron desktop, all sharing the same runtime and research controller.
 
+## System overview
+
+```mermaid
+flowchart LR
+  Inputs["Research inputs (FASTA · HMM · CSV · Briefs)"] --> UI["Web · Electron Desktop · CLI / TUI"]
+  UI --> Runtime["Ariadne-native runtime (SSE streaming · Sessions · Tools)"]
+  Runtime --> Caps["Capabilities (Plugins -> Skills & MCP)"]
+  Runtime --> Campaign["Campaign Runner (Budgets · Gates · Recovery · Reports)"]
+  Runtime --> Controller["Research Controller (Gated 11-stage state machine)"]
+  Campaign --> Controller
+  Controller --> Engines["Deterministic Ariadne engines (HMM · ESM2 · Structure · Audit)"]
+  Controller --> Desk["Research Desk & human gates"]
+  Engines --> Desk
+```
+
 ## Runtime layout
 
 ```text
@@ -138,20 +153,31 @@ stage result.
 `src/campaigns/` adds an autonomous campaign layer above the research controller.
 A campaign stores a project brief, stage timeline, decisions, candidates, budget,
 and report references under the private Ariadne home. The runner reuses the
-research controller for scientific stages, records automatic or human decisions,
-enforces job and wall-clock budgets, and stops before experimental validation when
-no experimental record exists. The Web Campaigns workspace and `/api/v1/campaigns`
-routes expose intake, start, pause, cancel, status, candidates, and reports.
+research controller for scientific stages, deduplicates stage artifacts and
+events across polling cycles, supports optional model-assisted knowledge-stage
+synthesis with strict schema/candidate grounding and deterministic fallback
+(`synthesisMode`), recovers interrupted `running` campaigns on server startup,
+records automatic or human decisions, enforces job and wall-clock budgets, and
+stops before experimental validation when no experimental record exists. The Web
+Campaigns workspace, `/api/v1/campaigns` routes (including `/gate` and `/approve`),
+and `ariadnebuddy campaign` CLI expose intake, start, pause, gate approval,
+cancel, status, candidates, and downloadable Markdown/JSON reports.
 
 ## Web and desktop
 
 `src/server.ts` starts a native Fastify server, serves `runtime/web`, and
-registers Research Desk routes. The default bind is `127.0.0.1:58627`; the launch
-URL carries a bearer token. API routes require that token.
+registers Research Desk, Campaigns, Capabilities, `/api/v1/meta`, and session
+CRUD (`GET`/`POST`/`PATCH`/`DELETE /api/v1/sessions`) routes. The default bind
+is `127.0.0.1:58627`; the launch URL carries a bearer token. API routes require
+that token, and active chat streams cancel automatically on client disconnect.
 
-The Web shell is Ariadne-owned and contains Chat, Discovery Programs,
-Capabilities, and the Research Desk. `runtime/scripts/build-web.mjs` synchronizes
-theme assets into `runtime/web`; generated files are not edited by hand.
+The Web shell is Ariadne-owned and contains Chat (with pure-DOM Markdown/table
+rendering, collapsible thinking and tool cards, Stop-generation controls, model
+selection, sidebar Research Tasks, `/?researchSession=` deep-linking, and
+English/Chinese + light/dark switching), Campaigns, Discovery Programs,
+Capabilities, and the Research Desk. `runtime/scripts/build-web.mjs`
+synchronizes theme assets into `runtime/web`; generated files are not edited by
+hand.
 
 `main.js` owns the Electron window, persists window state, launches the native
 runtime, and provides startup recovery, logs, tray controls, and the About panel.
@@ -163,14 +189,20 @@ The desktop package includes `runtime/dist`, `runtime/skills`, `runtime/plugins`
 Plugins use `ariadne.plugin.json` and may declare skills, MCP servers, commands,
 and display metadata. Installed plugins live under the private Ariadne home.
 Built-in plugins live in `runtime/plugins`. Skills remain Markdown files with
-YAML frontmatter and are discovered from built-in and configured directories.
+YAML frontmatter and are discovered and deduplicated across built-in directories,
+`extra_skill_dirs`, and enabled plugins; enabled plugin stdio MCP servers are
+attached to sessions alongside `mcp.json`.
 
 ## Security boundaries
 
 - Loopback bind and bearer-token API authentication by default.
+- Remote model providers must use HTTPS; HTTP is restricted strictly to loopback
+  hosts (`localhost`, `127.0.0.0/8`, `::1`).
+- Strict session, task, and campaign ID validation prevents path traversal.
 - Private `0700` home and `0600` config/session files on POSIX systems.
 - Symbolic links rejected for research inputs and artifact reads.
-- Atomic writes for configuration and task state.
+- Atomic writes (`fsync` + rename) for configuration, sessions, plugin state,
+  research tasks, and campaign records.
 - Bounded file, output, process, and job execution.
 - No remote telemetry or upstream account system.
 - Third-party notices and SBOM are generated from the npm dependency graph.
@@ -178,5 +210,5 @@ YAML frontmatter and are discovered from built-in and configured directories.
 ## Validation
 
 `npm run check` runs syntax checks, lint, typecheck, unit tests, Python adapter
-tests, desktop startup, packaging, MCP smoke, research smoke, Web smoke, license
-checks, and repository/theme/desk contracts.
+tests, desktop startup, packaging, MCP smoke, research smoke, campaign smoke,
+Web smoke, license checks, and repository/theme/desk contracts.

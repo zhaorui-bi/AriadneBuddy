@@ -60,15 +60,16 @@
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| `npm run dist` 因缺少资源失败 | 某个 `extraResources` 源不存在 | 先运行 `npm run build:engine` 与 `npm run sync:web` |
+| `npm run dist` 因缺少资源失败 | 某个 `extraResources` 源不存在 | 先运行 `npm run build`（即 `build:runtime` + `build:web`） |
 | 打包后 About 窗口打不开许可证 | 资源未被打包 | 许可证位于打包后的 `licenses/` 目录；过期时重跑 `npm run licenses` |
 
 ## 开发
 
 ```bash
 npm run typecheck && npm test && npm run test:adapter
-node runtime/scripts/smoke-mcp.mjs
-node runtime/scripts/smoke-research.mjs
-node runtime/scripts/smoke-web.mjs
+npm run smoke:mcp
+npm run smoke:research
+npm run smoke:campaign
+npm run smoke:web
 npm run check:repo      # 仓库、主题与记录台契约
 ```

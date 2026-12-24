@@ -62,15 +62,16 @@ configuration without running the full doctor.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `npm run dist` fails on a missing resource | an `extraResources` source is absent | run `npm run build:engine` and `npm run sync:web` first |
+| `npm run dist` fails on a missing resource | an `extraResources` source is absent | run `npm run build` (`build:runtime` + `build:web`) first |
 | the packaged About window cannot open a license | the resource was not included | the packaged `licenses/` directory carries them; re-run `npm run licenses` if stale |
 
 ## Development
 
 ```bash
 npm run typecheck && npm test && npm run test:adapter
-node runtime/scripts/smoke-mcp.mjs
-node runtime/scripts/smoke-research.mjs
-node runtime/scripts/smoke-web.mjs
+npm run smoke:mcp
+npm run smoke:research
+npm run smoke:campaign
+npm run smoke:web
 npm run check:repo      # repository, theme, and desk contracts
 ```

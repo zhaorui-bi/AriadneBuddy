@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#research-framework">Framework</a> &nbsp;·&nbsp;
+  <a href="#workbench--runtime">Workbench</a> &nbsp;·&nbsp;
   <a href="#research-cases">Research cases</a> &nbsp;·&nbsp;
   <a href="#reproduce">Reproduce</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a> &nbsp;·&nbsp;
@@ -28,27 +29,33 @@ The scientific foundation is **Ariadne**, the platform used in the published stu
   <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy framework with three panels. Research inputs enter Chat and a coordinator. Plugins can bundle Skills and MCP servers. Computational nomination leads to researcher review, experiments, and validation, with an approved feedback path or a verified handoff." width="900"></a>
 </p>
 
-**Figure 1.** Scientific coordination, deterministic computation, and human review in one auditable research loop. The dashed arrow marks researcher-approved iteration. The product roadmap moves from auditable batch mining to sequence–structure dual-channel screening and then to a computation–experiment discovery loop.
+**Figure 1.** Ariadne-native workbench, autonomous/gated computational research, and researcher-led validation in one auditable loop. The dashed arrow marks researcher-approved iteration. The product roadmap moves from auditable batch mining to sequence–structure dual-channel screening and then to a computation–experiment discovery loop.
 
 | Layer | Role in the workflow | Evidence retained |
 | --- | --- | --- |
-| **Expert roles** | Build discovery briefs, review literature, develop testable hypotheses, and reconstruct clustered, non-clustered, or cross-kingdom pathways. Plugins can bundle reusable Skills and MCP tool connections. | Cited sources, discovery profiles, evidence plans, hypotheses, and stage artifacts |
-| **Deterministic engines** | Run HMM retrieval, ESM2 semantic scoring, and feature-space structure retrieval. Audit the evidence behind nominated candidates. | Scores, shortlist, and SHA-256 run manifests |
-| **Table analysis** | Validate local CSV or TSV inputs with `ariadne_analyze_table`. | Descriptive statistics and reports |
-| **Researcher review** | Review nominations, record experimental results, and decide whether to iterate or conclude. | Review decisions and validation records |
+| **Native runtime & capabilities** | Coordinates streaming multi-turn tool sessions (OpenAI Chat/Responses & Anthropic Messages), persistent sessions, and Plugins bundling reusable Skills and MCP servers. | Session transcripts, tool traces, and enabled skill/MCP provenance |
+| **Knowledge synthesis** | Builds discovery briefs, reviews literature, develops testable hypotheses, and reconstructs clustered, non-clustered, or cross-kingdom pathways (model-assisted with schema/candidate grounding or deterministic fallback). | Cited sources, discovery profiles, evidence plans, hypotheses, and stage artifacts |
+| **Deterministic engines** | Runs HMM retrieval, ESM2 semantic scoring, feature-space structure retrieval, local CSV/TSV validation (`ariadne_analyze_table`), and claim-evidence audits. | Scores, ranked shortlist, statistical reports, and SHA-256 run manifests |
+| **Researcher review & campaigns** | Reviews nominations, approves or revises gates, records experimental measurements, and exports reproducible Markdown/JSON campaign reports. | Gate decisions, validation records, and run reports |
 
-The same research controller serves the desktop app, local Web, and command line. **Campaigns** add an autonomous runner with project intake, staged execution, budget limits, decision records, candidate comparison, and a final run report. [Architecture](./docs/ARCHITECTURE.md) · [Research task lifecycle](./docs/RESEARCH_TASKS.md) · [Campaign Runner](./docs/CAMPAIGN_RUNNER.md)
+## <img src="./docs/images/icons/visualize.svg" width="22" height="22" alt="" align="top">Workbench & runtime
+
+One Ariadne-native runtime and research controller serve every interface:
+
+- **Web & Electron desktop workbench**: streaming Chat with Markdown/table/code rendering, collapsible thinking and tool cards, Stop-generation controls, model switching, persisted session management, Research Desk & AFPK sidebar navigation, and English/Chinese + light/dark switching.
+- **Autonomous Campaigns**: bounded multi-stage runs (`intake → literature → hypothesis → pathway → discovery → filtering → nomination → audit → experiment → report`) with startup recovery, interactive gate approvals, optional model-assisted synthesis (`synthesisMode`), Research Desk handoff, and downloadable Markdown/JSON reports. [Campaign Runner](./docs/CAMPAIGN_RUNNER.md)
+- **Terminal CLI & REPL**: `ariadnebuddy` / `tui` / `chat` with `--session` resumption, slash commands (`/sessions`, `/use`, `/model`, `/tools`, `/skills`, `/clear`), turn-scoped Ctrl+C cancellation, plus model-free `research` and `campaign` subcommands. [Architecture](./docs/ARCHITECTURE.md) · [Research task lifecycle](./docs/RESEARCH_TASKS.md)
 
 ## <img src="./docs/images/icons/flask.svg" width="22" height="22" alt="" align="top">Research cases
 
 | Case | What you can inspect |
 | --- | --- |
-| **Coral cembrene synthases** | The CeeSs nomination request and its inputs to the Ariadne engines. [Case configuration](./examples/cases/ceess-coral-transcriptome.json) |
+| **Coral cembrene synthases** | The CeeSs nomination request, autonomous campaign brief, and inputs to the Ariadne engines. [Case configuration](./examples/cases/ceess-coral-transcriptome.json) · [Campaign brief](./examples/cases/campaign-ceess.json) |
 | **Molluscan AFPK screening** | A reanalysis of published KS domains using three HMM profiles, with an optional comparison to the original AFPK-finder and a shortlist for researcher review. [Case notes in Chinese](./examples/cases/AFPK_MOLLUSC.md) |
 
 ## <img src="./docs/images/icons/install.svg" width="22" height="22" alt="" align="top">Reproduce
 
-For a source build, start with Node.js 24.15 or later and an [Ariadne checkout](https://github.com/zhaorui-bi/Ariadne) with its Python environment. The onboarding example uses Z.AI and expects `ZAI_API_KEY` in your local shell. ESM2 scoring requires the optional ESM dependencies. [Prerequisites and other providers](./docs/QUICKSTART.md)
+For a source build, start with Node.js 24.15 or later and an [Ariadne checkout](https://github.com/zhaorui-bi/Ariadne) with its Python environment. The onboarding example uses Z.AI and expects `ZAI_API_KEY` in your local shell; DeepSeek, Anthropic, OpenAI Responses, and custom endpoints are also supported. ESM2 scoring requires the optional ESM dependencies. [Prerequisites and other providers](./docs/QUICKSTART.md)
 
 ```bash
 git clone https://github.com/zhaorui-bi/AriadneBuddy.git
@@ -61,7 +68,7 @@ npm run setup
 ./bin/ariadnebuddy web
 ```
 
-Use `npm start` for the desktop app, or run `./bin/ariadnebuddy` for the terminal interface. [Quick start](./docs/QUICKSTART.md)
+Use `npm start` for the desktop app, `./bin/ariadnebuddy` (or `tui`) for the terminal workbench, or `./bin/ariadnebuddy campaign create --input examples/cases/campaign-ceess.json --start` for autonomous CLI runs. [Quick start](./docs/QUICKSTART.md)
 
 **Model-free demo.** With the Ariadne tutorial inputs in your engine checkout, run the real computation and inspect the candidate evidence. The demo records a placeholder for experimental validation.
 
@@ -69,13 +76,13 @@ Use `npm start` for the desktop app, or run `./bin/ariadnebuddy` for the termina
 ARIADNE_REPO=/path/to/Ariadne node runtime/scripts/run-real-engine-demo.mjs
 ```
 
-`npm run smoke:research` exercises the controller with a stub adapter. [Examples and artifact formats](./docs/EXAMPLES.md) · [Verification commands](./CONTRIBUTING.md)
+`npm run smoke:research` and `npm run smoke:campaign` exercise the research controller and campaign runner with fixture adapters. [Examples and artifact formats](./docs/EXAMPLES.md) · [Verification commands](./CONTRIBUTING.md)
 
 ## <img src="./docs/images/icons/book.svg" width="22" height="22" alt="" align="top">Documentation
 
-- [Research tasks](./docs/RESEARCH_TASKS.md) · [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md) · [Discovery programs](./docs/DISCOVERY_PROGRAMS.md) · [Campaign Runner](./docs/CAMPAIGN_RUNNER.md) · [Command-line setup](./docs/QUICKSTART.md)
-- [Architecture](./docs/ARCHITECTURE.md) · [Visual design](./docs/DESIGN.md) · [Keyboard controls](./docs/KEYBOARD.md)
-- [Troubleshooting](./docs/TROUBLESHOOTING.md) · [Issue tracker](https://github.com/zhaorui-bi/AriadneBuddy/issues) · [Security reporting](./SECURITY.md)
+- [Quick start](./docs/QUICKSTART.md) · [Scientific workflow](./docs/SCIENTIFIC_WORKFLOWS.md) · [Discovery programs](./docs/DISCOVERY_PROGRAMS.md) · [Campaign Runner](./docs/CAMPAIGN_RUNNER.md) · [Research tasks](./docs/RESEARCH_TASKS.md)
+- [Architecture](./docs/ARCHITECTURE.md) · [Visual design](./docs/DESIGN.md) · [Keyboard controls](./docs/KEYBOARD.md) · [FAQ](./docs/FAQ.md)
+- [Troubleshooting](./docs/TROUBLESHOOTING.md) · [Changelog](./CHANGELOG.md) · [Issue tracker](https://github.com/zhaorui-bi/AriadneBuddy/issues) · [Security reporting](./SECURITY.md)
 
 ## <img src="./docs/images/icons/paper.svg" width="22" height="22" alt="" align="top">Citation
 

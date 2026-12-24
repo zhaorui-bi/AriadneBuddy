@@ -85,9 +85,10 @@ and metadata. Skill discovery remains Markdown plus YAML frontmatter.
 
 ### Web and terminal
 
-The Ariadne-owned Web shell contains Chat, Discovery Programs, Capabilities, and
-the Research Desk. The terminal command opens a native persistent REPL with the
-same session runtime.
+The Ariadne-owned Web shell contains Chat, Campaigns, Discovery Programs,
+Capabilities, and the Research Desk. The terminal command opens a native
+persistent REPL with the same session runtime, `--session` resumption, and slash
+commands.
 
 ## Validation matrix
 
@@ -98,6 +99,7 @@ same session runtime.
 - `npm run test:adapter`
 - `npm run smoke:mcp`
 - `npm run smoke:research`
+- `npm run smoke:campaign`
 - `npm run smoke:web`
 - `npm run test:desktop-startup`
 - `npm run test:packaging`

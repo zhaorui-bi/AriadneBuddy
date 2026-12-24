@@ -34,7 +34,7 @@ npm run build
 ```bash
 export ZAI_API_KEY="..."
 ./bin/ariadnebuddy onboard --yes --home ~/.ariadne \
-  --ariadne-repo /path/to/Ariad \
+  --ariadne-repo /path/to/Ariadne \
   --provider zai --api-key-env ZAI_API_KEY
 ```
 
@@ -61,7 +61,7 @@ export ZAI_API_KEY="..."
 ### 科学后端
 
 ```bash
-./bin/ariadnebuddy onboard --ariadne-repo /path/to/Ariad
+./bin/ariadnebuddy onboard --ariadne-repo /path/to/Ariadne
 ./bin/ariadnebuddy onboard --ariadne-command '["uv","run","ariadne"]'
 ```
 
@@ -84,12 +84,12 @@ MCP、Web 资源、技能和目录权限。`--probe-model` 会执行一次提供
 ```bash
 ./bin/ariadnebuddy web
 npm start
-./bin/ariadnebuddy chat
+./bin/ariadnebuddy tui
 ```
 
-- `web`：启动原生本地 Web 工作台并打开浏览器。
+- `web`：启动原生本地 Web 工作台并打开浏览器（支持流式 Markdown/表格渲染、可折叠工具卡、停止生成、持久化会话重命名/删除、侧边栏研究任务及中/英与浅/深色切换）。
 - `npm start`：打开 Electron 桌面版。
-- `chat` 或直接运行 `./bin/ariadnebuddy`：打开原生持久终端工作台。
+- `tui`、`chat` 或直接运行 `./bin/ariadnebuddy`：打开原生持久终端工作台（支持 `--session ID` 续接历史会话，输入 `/help` 可查看 `/sessions`、`/use`、`/model`、`/tools`、`/skills`、`/clear` 等命令）。
 
 Web 启动地址包含 bearer token，请勿分享。`--port 0` 选择空闲端口，
 `--no-open` 不自动打开浏览器。
@@ -106,14 +106,24 @@ Web 启动地址包含 bearer token，请勿分享。`--port 0` 选择空闲端�
 插件清单格式为 `ariadne.plugin.json`。随附的 Eukaryotic Discovery 插件会在计算前
 生成结构化发现简报与证据计划。
 
-## 7. 研究发现计划
+## 7. 自主研究计划（Campaigns）
 
-在网页或桌面版侧栏打开 **研究计划**。填写生物体、化合物类别、酶角色、途径类型、
-FASTA/HMM/参照路径，以及作业数和墙钟时间预算。运行器会依次推进文献、假说、途径、
-确定性筛选、审计、实验设计和最终报告。
+在网页或桌面版侧栏打开 **研究计划**，或直接通过命令行控制。填写生物体、化合物类别、
+酶角色、途径类型、FASTA/HMM/参照路径、阶段产物模式（`synthesisMode`：`auto` 为模型增强
++ schema 校验回退，`deterministic` 为纯确定性模板）以及作业数和墙钟时间预算。运行器
+会依次推进文献、假说、途径、确定性筛选、审计、实验设计和可导出的 Markdown/JSON 报告，
+并在需要人工审核的门禁处暂停等待批准。
 
-可直接改写[珊瑚 CeeSs 示例](../../examples/cases/campaign-ceess.json)，或运行确定性的
-端到端 fixture 检查：
+可直接改写[珊瑚 CeeSs 示例](../../examples/cases/campaign-ceess.json)并通过命令行启动：
+
+```bash
+./bin/ariadnebuddy campaign create --input examples/cases/campaign-ceess.json --start
+./bin/ariadnebuddy campaign list
+./bin/ariadnebuddy campaign approve --id campaign_0123456789abcdef01234567
+./bin/ariadnebuddy campaign report --id campaign_0123456789abcdef01234567
+```
+
+或运行确定性的端到端 fixture 检查：
 
 ```bash
 npm run smoke:campaign
@@ -142,7 +152,7 @@ npm run smoke:campaign
 `create` 冻结任务；`advance` 推进一个阶段；`respond` 回应未决事项；`cancel`
 填写理由并关闭任务。所有动作与对应 MCP 工具共用同一 schema。
 
-## 9. 重置
+## 10. 重置
 
 ```bash
 ./bin/ariadnebuddy reset --home ~/.ariadne

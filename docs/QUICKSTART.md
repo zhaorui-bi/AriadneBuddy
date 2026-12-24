@@ -10,7 +10,7 @@ task. Every command below is accepted by `./bin/ariadnebuddy <command> --help`.
 - Node.js ≥ 24.15 and npm 12.
 - Python 3.10+ with an [ariadne-tps](https://github.com/zhaorui-bi/Ariadne)
   checkout and its environment (`pyhmmer`, `pyrodigal`, `scikit-learn`,
-  `openpyaml`, `numpy`). A checkout-local `.venv` is detected automatically.
+  `openpyxl`, `numpy`). A checkout-local `.venv` is detected automatically.
 - Optional ESM2 dependencies: `pip install ariadne-tps[esm]`.
 - A conversational model provider. An API key is enough; there is no login
   flow. Presets are `zai` and `deepseek`; any OpenAI/Anthropic-compatible
@@ -36,7 +36,7 @@ No pnpm workspace or upstream agent engine is required.
 ```bash
 export ZAI_API_KEY="..."
 ./bin/ariadnebuddy onboard --yes --home ~/.ariadne \
-  --ariadne-repo /path/to/Ariad \
+  --ariadne-repo /path/to/Ariadne \
   --provider zai --api-key-env ZAI_API_KEY
 ```
 
@@ -64,7 +64,7 @@ Prefer environment-variable keys:
 ### Backend
 
 ```bash
-./bin/ariadnebuddy onboard --ariadne-repo /path/to/Ariad
+./bin/ariadnebuddy onboard --ariadne-repo /path/to/Ariadne
 ./bin/ariadnebuddy onboard --ariadne-command '["uv","run","ariadne"]'
 ```
 
@@ -88,13 +88,17 @@ machine-readable report.
 ```bash
 ./bin/ariadnebuddy web
 npm start
-./bin/ariadnebuddy chat
+./bin/ariadnebuddy tui
 ```
 
-- `web` starts the native local Web workbench and opens the browser.
+- `web` starts the native local Web workbench and opens the browser (with
+  streaming Markdown/table rendering, collapsible tool cards, Stop-generation
+  controls, persisted session rename/delete, sidebar Research Tasks, and
+  English/Chinese + light/dark switching).
 - `npm start` opens the Electron desktop app.
-- `chat` and the bare `ariadnebuddy` command open the native persistent terminal
-  workbench.
+- `tui`, `chat`, and the bare `ariadnebuddy` command open the native persistent
+  terminal workbench (`--session ID` resumes a saved session; type `/help` for
+  `/sessions`, `/use`, `/model`, `/tools`, `/skills`, and `/clear`).
 
 The Web launch URL contains a bearer token. Keep it private. Use `--port 0` to
 choose a free port and `--no-open` to avoid opening the browser.
@@ -114,17 +118,27 @@ In the Web or desktop sidebar:
 Plugins use `ariadne.plugin.json`. The bundled Eukaryotic Discovery plugin
 creates structured discovery profiles and evidence plans before compute.
 
-## 7. Discovery campaigns
+## 7. Autonomous discovery campaigns
 
-Open **Campaigns** in the Web or desktop sidebar. Create a project brief with the
-organism, compound class, enzyme role, pathway type, input FASTA/HMM/reference
-paths, and a hard job/wall-clock budget. The runner advances through literature,
-hypothesis, pathway, deterministic screening, audit, experimental design, and a
-final report.
+Open **Campaigns** in the Web or desktop sidebar, or control campaigns directly
+from the command line. Create a project brief with the organism, compound class,
+enzyme role, pathway type, input FASTA/HMM/reference paths, `synthesisMode`
+(`auto` for model + schema-checked fallback, or `deterministic`), and a hard
+job/wall-clock budget. The runner advances through literature, hypothesis,
+pathway, deterministic screening, audit, experimental design, and a downloadable
+Markdown/JSON report, pausing at gates whenever manual approval is configured.
 
 A ready-to-adapt coral CeeSs brief is available at
 [`examples/cases/campaign-ceess.json`](../examples/cases/campaign-ceess.json).
-Run the fixture end-to-end check with:
+
+```bash
+./bin/ariadnebuddy campaign create --input examples/cases/campaign-ceess.json --start
+./bin/ariadnebuddy campaign list
+./bin/ariadnebuddy campaign approve --id campaign_0123456789abcdef01234567
+./bin/ariadnebuddy campaign report --id campaign_0123456789abcdef01234567
+```
+
+Run the deterministic fixture end-to-end check with:
 
 ```bash
 npm run smoke:campaign
@@ -157,7 +171,7 @@ version.
 open attention item; `cancel` closes the task with a reason. Every action uses
 the same schema as the corresponding MCP tool.
 
-## 9. Reset
+## 10. Reset
 
 ```bash
 ./bin/ariadnebuddy reset --home ~/.ariadne
