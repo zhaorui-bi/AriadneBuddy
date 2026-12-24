@@ -6,15 +6,25 @@ versioning.
 
 ## [Unreleased]
 
-### Changed
-
-- Replaced the vendored upstream agent runtime with an Ariadne-native runtime,
-  Web shell, plugin format, provider adapters, and terminal REPL.
-
 ### Added
 
 - Autonomous discovery campaigns with project intake, staged execution, budget
-  limits, decision records, candidate comparison, and Markdown/JSON run reports.
+  limits, decision records, candidate comparison, startup recovery, researcher gate
+  controls (`POST /api/v1/campaigns/:id/gate` and `/approve`), optional
+  model-assisted knowledge-stage synthesis with schema/candidate grounding and
+  deterministic fallback (`synthesisMode`), and downloadable Markdown/JSON run reports.
+- `ariadnebuddy campaign <list|create|status|start|pause|approve|cancel|report>` CLI
+  subcommand for scripted and terminal campaign control.
+- Real SSE streaming across OpenAI Chat Completions, OpenAI Responses, and Anthropic
+  Messages (including thinking/reasoning deltas and per-turn abort/cancellation).
+- Web workbench upgrades: pure-DOM Markdown/table/code-block rendering with copy
+  actions, collapsible thinking and tool-call cards, Stop-generation button, model
+  selector, persisted session rename/delete (`PATCH`/`DELETE /api/v1/sessions/:id`),
+  `/api/v1/meta`, sidebar Research Tasks list with AFPK badges, `/?researchSession=`
+  deep-link routing, and 中/EN locale plus light/dark scheme toggles.
+- Terminal REPL slash commands (`/help`, `/sessions`, `/use`, `/new`, `/model`,
+  `/tools`, `/skills`, `/clear`, `/exit`), `--session ID` resumption on `run`/`chat`/`tui`,
+  and turn-scoped Ctrl+C cancellation.
 - A classical parchment-and-aegean appearance layer shared by the chat shell, the
   Research Desk, the desktop splash, and the desktop About panel, built from four
   pigments and engraved ornament.
@@ -36,11 +46,28 @@ versioning.
 
 ### Changed
 
+- Replaced the vendored upstream agent runtime with an Ariadne-native runtime,
+  Web shell, plugin format, provider adapters, and terminal REPL.
 - The chat shell now carries a meander entablature, serif conversation typography, and
   a dedicated AFPK task group in the session list.
 - Onboarding now reports numbered progress and fails with the exact corrective command
   when it finishes without a configured model provider; the backend command is validated
   before it is recorded.
+
+### Fixed
+
+- Multi-turn tool-call serialization for Anthropic Messages (`tool_use` blocks and
+  merged `tool_result` turns) and OpenAI Responses (`instructions`, `function_call`,
+  `function_call_output`).
+- Built-in and enabled plugin skill/MCP discovery in `AriadneSession`, plugin source
+  persistence in `setPluginEnabled`, cross-restart session listing, session ID path
+  validation, atomic config/session writes, nested-directory `write_file`, and strict
+  loopback IPv4 checks in `isLoopbackHost`.
+- Campaign polling deduplication for stage artifacts and events, deterministic sorted
+  directory fingerprinting, macOS canonical workspace path resolution, and extraction
+  of `experimentDesigns` / `negativeFindings` into campaign run reports.
+- `ariadnebuddy tui` forwarding of `--home`, `--model`, `--workdir`, `--permission`,
+  and `--session`, plus stale `build:engine` remediation hints in `doctor`.
 
 ## [0.1.0-beta.1] - 2026-11-08
 

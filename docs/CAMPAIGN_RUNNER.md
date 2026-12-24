@@ -96,22 +96,36 @@ Automatic approval is allowed only when the project sets `autoApprove: true`. Au
 
 1. Create a durable research task from the project brief.
 2. Advance stage by stage; never busy-poll.
-3. Submit conservative knowledge artifacts from the brief and declared sources.
-4. Approve hypothesis and shortlist gates only under the campaign's automatic-approval policy.
-5. Waive ESM only when the project explicitly allows it; record the waiver.
+3. Submit knowledge artifacts from the brief and declared sources (`synthesisMode: "auto"` uses the configured model + skills with strict schema and candidate-ID grounding and falls back to deterministic synthesis when no model is configured or validation fails; `synthesisMode: "deterministic"` skips model calls).
+4. Approve hypothesis and shortlist gates only under the campaign's automatic-approval policy, or pause for explicit researcher approval (`POST /api/v1/campaigns/:id/gate` or `ariadnebuddy campaign approve`).
+5. Waive ESM only when the project explicitly allows it or the researcher approves the waiver; record every decision.
 6. Stop on audit failure, budget exhaustion, unknown job state, or missing input.
-7. Persist state after every transition so a server restart can resume.
-8. Generate the report after experimental design is frozen.
+7. Persist state atomically after every transition and recover interrupted `running` campaigns to `waiting` on server startup so work can resume cleanly.
+8. Generate a deterministic Markdown + JSON report after experimental design is frozen.
 
 ## API
 
 - `POST /api/v1/campaigns` — create and optionally start.
 - `GET /api/v1/campaigns` — list campaigns.
-- `GET /api/v1/campaigns/:id` — campaign detail.
+- `GET /api/v1/campaigns/:id` — campaign detail including any open review gate (`openGate`).
 - `POST /api/v1/campaigns/:id/start` — start or resume.
 - `POST /api/v1/campaigns/:id/pause` — pause after the current safe boundary.
+- `POST /api/v1/campaigns/:id/gate` (and `/approve`) — submit a researcher gate decision (`approve`, `revise`, or `proceed_without_esm`) and optionally resume.
 - `POST /api/v1/campaigns/:id/cancel` — cancel and stop assigned work.
 - `GET /api/v1/campaigns/:id/report` — report metadata and content.
+
+## CLI
+
+```bash
+ariadnebuddy campaign list [--json]
+ariadnebuddy campaign create --input brief.json [--start] [--json]
+ariadnebuddy campaign status --id <campaign_id> [--json]
+ariadnebuddy campaign start --id <campaign_id> [--json]
+ariadnebuddy campaign pause --id <campaign_id> [--json]
+ariadnebuddy campaign approve --id <campaign_id> [--action approve|revise|proceed_without_esm] [--reason "..."]
+ariadnebuddy campaign cancel --id <campaign_id> [--reason "..."]
+ariadnebuddy campaign report --id <campaign_id> [--json]
+```
 
 ## Report contents
 

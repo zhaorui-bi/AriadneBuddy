@@ -62,14 +62,15 @@ suitable Node executable and runs it.
 | `doctor` | checks runtime, provider, backend, MCP, Web assets, and permissions |
 | `onboard` | configures home, provider, backend, MCP, and skills |
 | `research <action>` | model-free control of durable research tasks |
+| `campaign <action>` | create, run, pause, approve gates, cancel, and inspect reports for discovery campaigns |
 | `reset` | prints a deletion plan; removes nothing until `--yes` |
 | `config show` | prints effective configuration |
 | `tools` | lists the Ariadne MCP tool catalog |
 | `info` / `version` | prints paths or version |
 
-`run` and `chat` accept `--home`, `--model`, `--workdir`, and `--permission
-auto|manual|yolo`. `run` also accepts `--quiet` and `--json`. `web` accepts
-`--port`, `--host`, `--no-open`, and `--home`.
+`run`, `chat`, and `tui` accept `--home`, `--model`, `--workdir`, `--permission
+auto|manual|yolo`, and `--session ID`. `run` also accepts `--quiet` and `--json`.
+`web` accepts `--port`, `--host`, `--no-open`, and `--home`.
 
 Exit codes: `0` completed, `1` rejected arguments or failed required checks,
 `130` interrupted during `run`/`chat`.

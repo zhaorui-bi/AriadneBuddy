@@ -11,6 +11,12 @@ export type ProviderType = (typeof PROVIDER_TYPES)[number];
 export const RESEARCH_ACTIONS = ['create', 'status', 'list', 'advance', 'respond', 'cancel'] as const;
 export type ResearchAction = (typeof RESEARCH_ACTIONS)[number];
 
+export const CAMPAIGN_ACTIONS = ['list', 'create', 'status', 'start', 'pause', 'approve', 'cancel', 'report'] as const;
+export type CampaignAction = (typeof CAMPAIGN_ACTIONS)[number];
+
+export const CAMPAIGN_GATE_ACTIONS = ['approve', 'revise', 'proceed_without_esm'] as const;
+export type CampaignGateAction = (typeof CAMPAIGN_GATE_ACTIONS)[number];
+
 export const PERMISSION_MODES = ['auto', 'manual', 'yolo'] as const;
 export type PermissionMode = (typeof PERMISSION_MODES)[number];
 
@@ -19,6 +25,7 @@ export interface HarnessLaunchOptions {
   readonly model?: string;
   readonly workDir?: string;
   readonly permission?: PermissionMode;
+  readonly sessionId?: string;
 }
 
 export const CONFIG_ACTIONS = ['show'] as const;
@@ -27,7 +34,14 @@ export type ConfigAction = (typeof CONFIG_ACTIONS)[number];
 export const TELEMETRY_DISABLE_FLAG = '--no-telemetry';
 
 export type CliInvocation =
-  | { readonly kind: 'tui' }
+  | {
+      readonly kind: 'tui';
+      readonly homeDir?: string;
+      readonly model?: string;
+      readonly workDir?: string;
+      readonly permission?: PermissionMode;
+      readonly sessionId?: string;
+    }
   | { readonly kind: 'help' }
   | { readonly kind: 'version' }
   | {
@@ -37,6 +51,7 @@ export type CliInvocation =
       readonly model?: string;
       readonly workDir?: string;
       readonly permission?: PermissionMode;
+      readonly sessionId?: string;
       readonly quiet?: boolean;
       readonly json?: boolean;
     }
@@ -46,6 +61,7 @@ export type CliInvocation =
       readonly model?: string;
       readonly workDir?: string;
       readonly permission?: PermissionMode;
+      readonly sessionId?: string;
     }
   | {
       readonly kind: 'web';
@@ -84,6 +100,17 @@ export type CliInvocation =
       readonly expectedVersion?: number;
       readonly homeDir?: string;
     }
+  | {
+      readonly kind: 'campaign';
+      readonly action: CampaignAction;
+      readonly inputFile?: string;
+      readonly campaignId?: string;
+      readonly start?: boolean;
+      readonly gateAction?: CampaignGateAction;
+      readonly reason?: string;
+      readonly json: boolean;
+      readonly homeDir?: string;
+    }
   | { readonly kind: 'info'; readonly homeDir?: string }
   | { readonly kind: 'config'; readonly action: 'show'; readonly json: boolean; readonly homeDir?: string }
   | {
@@ -110,6 +137,15 @@ type ParsedOptions = {
 const HELP_OPTION = { type: 'boolean', short: 'h' } as const;
 const GLOBAL_BOOLEAN_FLAGS = new Set<string>([TELEMETRY_DISABLE_FLAG]);
 
+const SESSION_OPTIONS = {
+  help: HELP_OPTION,
+  home: { type: 'string' },
+  model: { type: 'string' },
+  workdir: { type: 'string' },
+  permission: { type: 'string' },
+  session: { type: 'string' },
+} as const;
+
 export function parseCliInvocation(argv: readonly string[]): CliInvocation {
   const [command, ...args] = withoutGlobalFlags(argv);
   if (command === undefined) return { kind: 'tui' };
@@ -125,13 +161,9 @@ export function parseCliInvocation(argv: readonly string[]): CliInvocation {
   switch (command) {
     case 'run': {
       const parsed = parseCommandArgs(args, {
-        help: HELP_OPTION,
+        ...SESSION_OPTIONS,
         quiet: { type: 'boolean' },
         json: { type: 'boolean' },
-        home: { type: 'string' },
-        model: { type: 'string' },
-        workdir: { type: 'string' },
-        permission: { type: 'string' },
       }, true);
       if (parsed.values['help'] === true) return { kind: 'help' };
       const prompt = parsed.positionals.join(' ').trim();
@@ -143,18 +175,13 @@ export function parseCliInvocation(argv: readonly string[]): CliInvocation {
         model: optionalNonEmptyString(parsed.values['model'], '--model'),
         workDir: optionalNonEmptyString(parsed.values['workdir'], '--workdir'),
         permission: optionalPermissionMode(parsed.values['permission']),
+        sessionId: optionalNonEmptyString(parsed.values['session'], '--session'),
         quiet: booleanFlag(parsed.values['quiet']),
         json: booleanFlag(parsed.values['json']),
       };
     }
     case 'chat': {
-      const parsed = parseCommandArgs(args, {
-        help: HELP_OPTION,
-        home: { type: 'string' },
-        model: { type: 'string' },
-        workdir: { type: 'string' },
-        permission: { type: 'string' },
-      });
+      const parsed = parseCommandArgs(args, SESSION_OPTIONS);
       if (parsed.values['help'] === true) return { kind: 'help' };
       return {
         kind: 'chat',
@@ -162,12 +189,20 @@ export function parseCliInvocation(argv: readonly string[]): CliInvocation {
         model: optionalNonEmptyString(parsed.values['model'], '--model'),
         workDir: optionalNonEmptyString(parsed.values['workdir'], '--workdir'),
         permission: optionalPermissionMode(parsed.values['permission']),
+        sessionId: optionalNonEmptyString(parsed.values['session'], '--session'),
       };
     }
     case 'tui': {
-      const parsed = parseCommandArgs(args, { help: HELP_OPTION });
+      const parsed = parseCommandArgs(args, SESSION_OPTIONS);
       if (parsed.values['help'] === true) return { kind: 'help' };
-      return { kind: 'tui' };
+      return {
+        kind: 'tui',
+        homeDir: optionalNonEmptyString(parsed.values['home'], '--home'),
+        model: optionalNonEmptyString(parsed.values['model'], '--model'),
+        workDir: optionalNonEmptyString(parsed.values['workdir'], '--workdir'),
+        permission: optionalPermissionMode(parsed.values['permission']),
+        sessionId: optionalNonEmptyString(parsed.values['session'], '--session'),
+      };
     }
     case 'web': {
       const parsed = parseCommandArgs(args, {
@@ -297,6 +332,51 @@ export function parseCliInvocation(argv: readonly string[]): CliInvocation {
         inputFile,
         taskId,
         expectedVersion,
+        homeDir: optionalNonEmptyString(parsed.values['home'], '--home'),
+      };
+    }
+    case 'campaign': {
+      const [action, ...actionArgs] = args;
+      if (action === '--help' || action === '-h') {
+        assertNoArguments(actionArgs, 'campaign --help');
+        return { kind: 'help' };
+      }
+      if (!CAMPAIGN_ACTIONS.some((value) => value === action)) {
+        throw new CliArgumentError(`campaign requires an action: ${CAMPAIGN_ACTIONS.join(', ')}`);
+      }
+      const parsed = parseCommandArgs(actionArgs, {
+        help: HELP_OPTION,
+        input: { type: 'string' },
+        id: { type: 'string' },
+        start: { type: 'boolean' },
+        action: { type: 'string' },
+        reason: { type: 'string' },
+        json: { type: 'boolean' },
+        home: { type: 'string' },
+      });
+      if (parsed.values['help'] === true) return { kind: 'help' };
+      const inputFile = optionalNonEmptyString(parsed.values['input'], '--input');
+      const campaignId = optionalNonEmptyString(parsed.values['id'], '--id');
+      const gateAction = optionalCampaignGateAction(parsed.values['action']);
+      const reason = optionalNonEmptyString(parsed.values['reason'], '--reason');
+      if (action === 'create' && inputFile === undefined) {
+        throw new CliArgumentError('campaign create requires --input FILE');
+      }
+      if (action !== 'list' && action !== 'create' && campaignId === undefined) {
+        throw new CliArgumentError(`campaign ${action} requires --id ID`);
+      }
+      if (gateAction !== undefined && action !== 'approve') {
+        throw new CliArgumentError('--action is supported only for campaign approve');
+      }
+      return {
+        kind: 'campaign',
+        action: action as CampaignAction,
+        inputFile,
+        campaignId,
+        start: booleanFlag(parsed.values['start']),
+        gateAction,
+        reason,
+        json: parsed.values['json'] === true,
         homeDir: optionalNonEmptyString(parsed.values['home'], '--home'),
       };
     }
@@ -433,6 +513,15 @@ function optionalPermissionMode(value: string | boolean | undefined): Permission
     throw new CliArgumentError(`--permission must be one of: ${PERMISSION_MODES.join(', ')}`);
   }
   return raw as PermissionMode;
+}
+
+function optionalCampaignGateAction(value: string | boolean | undefined): CampaignGateAction | undefined {
+  const raw = optionalNonEmptyString(value, '--action');
+  if (raw === undefined) return undefined;
+  if (!CAMPAIGN_GATE_ACTIONS.some((action) => action === raw)) {
+    throw new CliArgumentError(`--action must be one of: ${CAMPAIGN_GATE_ACTIONS.join(', ')}`);
+  }
+  return raw as CampaignGateAction;
 }
 
 function optionalVersion(value: string | boolean | undefined): number | undefined {
