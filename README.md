@@ -26,7 +26,7 @@ The scientific foundation is **Ariadne**, the platform used in the published stu
 ## <img src="./docs/images/icons/ring.svg" width="22" height="22" alt="" align="top">Research framework
 
 <p align="center">
-  <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy framework with three panels. Research inputs enter Chat and a coordinator. Plugins can bundle Skills and MCP servers. Computational nomination leads to researcher review, experiments, and validation, with an approved feedback path or a verified handoff." width="900"></a>
+  <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy framework with three panels. Panel a shows research inputs entering Web, Desktop, or CLI/TUI interfaces backed by the Ariadne-native streaming runtime and capability plugins bundling Skills and MCP servers. Panel b shows autonomous and gated computational research from knowledge synthesis through gate review, deterministic engines, and nomination audit. Panel c shows candidate review, researcher-led experiments, validation review, and a verified handoff with Markdown and JSON run reports, plus a researcher-approved iteration loop and evidence provenance footer." width="900"></a>
 </p>
 
 **Figure 1.** Ariadne-native workbench, autonomous/gated computational research, and researcher-led validation in one auditable loop. The dashed arrow marks researcher-approved iteration. The product roadmap moves from auditable batch mining to sequence–structure dual-channel screening and then to a computation–experiment discovery loop.

@@ -26,7 +26,7 @@ AriadneBuddy 将发现简报、文献调研、序列—结构双通道筛选、�
 ## <img src="./docs/images/icons/ring.svg" width="22" height="22" alt="" align="top">研究框架
 
 <p align="center">
-  <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy 研究框架。研究输入经 Chat 交给协调智能体，Plugins 可以打包 Skills 和 MCP 服务。计算提名交由研究者审核和实验验证，结果用于决定迭代或交接。" width="900"></a>
+  <a href="./docs/images/ariadnebuddy-framework.png"><img src="./docs/images/ariadnebuddy-framework.png" alt="AriadneBuddy 三面板研究框架。面板 a 展示研究输入经 Web、桌面端或 CLI/TUI 接入 Ariadne 原生流式运行时，并由 Plugins 打包 Skills 与 MCP 服务；面板 b 展示自主与门禁控制的计算研究流程，依次经过知识合成、门禁审核、确定性引擎与提名审计；面板 c 展示候选审阅、研究者主导实验、验证评估与经核验的交接及 Markdown/JSON 运行报告，包含经批准的迭代回环与底部证据溯源栏。" width="900"></a>
 </p>
 
 **图 1.** Ariadne 原生工作台、自主/门禁计算研究与研究者主导验证组成可审计闭环。虚线箭头表示经研究者批准后返回知识与假说阶段。产品路线从可审计批量挖掘推进到序列—结构双通道筛选，再到计算与实验协同的发现闭环。
