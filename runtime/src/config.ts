@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import { parse, stringify } from 'smol-toml';
+
+import { atomicWriteText } from './fs-utils';
 
 export type ProviderType = 'openai' | 'openai_responses' | 'anthropic';
 
@@ -94,17 +96,14 @@ export function readConfig(homeDir: string): AriadneConfig {
 }
 
 export function writeConfig(homeDir: string, config: AriadneConfig): void {
-  mkdirSync(homeDir, { recursive: true, mode: 0o700 });
   const file = path.join(homeDir, 'config.toml');
-  const temporary = `${file}.${String(process.pid)}.tmp`;
   const plain: Record<string, unknown> = {};
   if (config.default_model !== undefined) plain['default_model'] = config.default_model;
   if (config.default_provider !== undefined) plain['default_provider'] = config.default_provider;
   if (config.providers !== undefined) plain['providers'] = config.providers;
   if (config.models !== undefined) plain['models'] = config.models;
   if (config.extra_skill_dirs !== undefined) plain['extra_skill_dirs'] = config.extra_skill_dirs;
-  writeFileSync(temporary, `${stringify(plain)}\n`, { mode: 0o600 });
-  renameSync(temporary, file);
+  atomicWriteText(file, `${stringify(plain)}\n`, { mode: 0o600 });
 }
 
 export function updateConfig(homeDir: string, update: Partial<AriadneConfig>): AriadneConfig {

@@ -221,7 +221,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
     ok: mcpOk,
     detail: mcpDetail,
     required: true,
-    fix: mcpOk ? undefined : 'run `npm run build:engine` in the AriadneBuddy repo to build dist/mcp-server.mjs',
+    fix: mcpOk ? undefined : 'run `npm run build:runtime` in the AriadneBuddy repo to build dist/mcp-server.mjs',
   });
 
   const webAssetsDir = resolveUserPath(
@@ -233,7 +233,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
     ok: webOk,
     detail: webOk ? webAssetsDir : `${webAssetsDir} (missing — run npm run build:web)`,
     required: false,
-    fix: webOk ? undefined : 'run `npm run build:engine` or set ARIADNE_WEB_ASSETS_DIR',
+    fix: webOk ? undefined : 'run `npm run build:web` or set ARIADNE_WEB_ASSETS_DIR',
   });
 
   const requiredSkills = ['ariadne/SKILL.md', 'ariadne-campaign/SKILL.md'];

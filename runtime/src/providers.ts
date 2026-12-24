@@ -147,5 +147,9 @@ export function validateProviderBaseUrl(value: string | undefined): string {
 
 export function isLoopbackHost(host: string): boolean {
   const value = host.replace(/^\[|\]$/g, '').toLowerCase();
-  return value === 'localhost' || value === '::1' || value === '0:0:0:0:0:0:0:1' || /^127(?:\.\d{1,3}){3}$/.test(value) || isIP(value) === 4;
+  return value === 'localhost'
+    || value === '::1'
+    || value === '0:0:0:0:0:0:0:1'
+    || (isIP(value) === 4 && value.startsWith('127.'))
+    || /^::ffff:127(?:\.\d{1,3}){3}$/.test(value);
 }

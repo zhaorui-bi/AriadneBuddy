@@ -1,6 +1,7 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
+import { atomicWriteJson } from './fs-utils';
 import { discoverSkills, type Skill } from './skills';
 
 export interface PluginMcpServer {
@@ -42,8 +43,14 @@ export interface PluginRecord {
   readonly tier?: string;
 }
 
+interface PluginStateEntry {
+  readonly enabled?: boolean;
+  readonly source?: string;
+  readonly originalSource?: string;
+}
+
 interface PluginStateFile {
-  readonly plugins?: Readonly<Record<string, { readonly enabled?: boolean; readonly source?: string }>>;
+  readonly plugins?: Readonly<Record<string, PluginStateEntry>>;
 }
 
 function readJson(file: string): unknown {
@@ -71,35 +78,45 @@ function stateFile(homeDir: string): string {
 function readState(homeDir: string): PluginStateFile {
   const file = stateFile(homeDir);
   if (!existsSync(file)) return {};
-  const value = readJson(file);
-  return isRecord(value) ? value as PluginStateFile : {};
+  try {
+    const value = readJson(file);
+    return isRecord(value) ? value as PluginStateFile : {};
+  } catch {
+    return {};
+  }
 }
 
 function writeState(homeDir: string, state: PluginStateFile): void {
-  mkdirSync(homeDir, { recursive: true, mode: 0o700 });
-  writeFileSync(stateFile(homeDir), `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+  atomicWriteJson(stateFile(homeDir), state);
+}
+
+export function pluginSkillDirs(directory: string, manifest: PluginManifest): string[] {
+  if (manifest.skills?.length === 1 && manifest.skills[0] === './skills') {
+    return [path.join(directory, 'skills')];
+  }
+  return (manifest.skills ?? []).map((entry) => path.resolve(directory, entry));
 }
 
 export function pluginSkills(directory: string, manifest: PluginManifest): Skill[] {
-  const roots = manifest.skills?.length === 1 && manifest.skills?.[0] === './skills'
-    ? [path.join(directory, 'skills')]
-    : (manifest.skills ?? []).map((entry) => path.resolve(directory, entry));
-  return discoverSkills(roots);
+  return discoverSkills(pluginSkillDirs(directory, manifest));
 }
 
 export function listPlugins(homeDir: string, bundledRoot: string): PluginRecord[] {
   const state = readState(homeDir).plugins ?? {};
   const records = new Map<string, PluginRecord>();
   for (const [id, entry] of Object.entries(state)) {
-    const source = entry.source ?? path.join(homeDir, 'plugins', id);
-    if (!existsSync(source)) continue;
+    const installedDir = path.join(homeDir, 'plugins', id);
+    const source = entry.source !== undefined && existsSync(entry.source)
+      ? entry.source
+      : existsSync(installedDir) ? installedDir : undefined;
+    if (source === undefined) continue;
     try {
       const manifest = readPluginManifest(source);
       const skills = pluginSkills(source, manifest);
       records.set(id, {
         id, version: manifest.version, description: manifest.description,
         displayName: manifest.interface?.displayName ?? manifest.name,
-        source, originalSource: entry.source, enabled: entry.enabled !== false, state: 'ok',
+        source, originalSource: entry.originalSource ?? entry.source, enabled: entry.enabled !== false, state: 'ok',
         skillCount: skills.length, mcpServerCount: Object.keys(manifest.mcpServers ?? {}).length,
         enabledMcpServerCount: entry.enabled === false ? 0 : Object.keys(manifest.mcpServers ?? {}).length,
         commandCount: manifest.commands?.length ?? 0, hookCount: 0, installed: true,
@@ -107,8 +124,8 @@ export function listPlugins(homeDir: string, bundledRoot: string): PluginRecord[
     } catch {
       records.set(id, {
         id, version: 'unknown', description: 'Plugin could not be loaded.', displayName: id,
-        source, enabled: entry.enabled !== false, state: 'error', skillCount: 0, mcpServerCount: 0,
-        enabledMcpServerCount: 0, commandCount: 0, hookCount: 0, installed: true,
+        source, originalSource: entry.originalSource ?? entry.source, enabled: entry.enabled !== false, state: 'error',
+        skillCount: 0, mcpServerCount: 0, enabledMcpServerCount: 0, commandCount: 0, hookCount: 0, installed: true,
       });
     }
   }
@@ -141,7 +158,10 @@ export function installPlugin(homeDir: string, source: string): PluginRecord {
   rmSync(destination, { recursive: true, force: true });
   cpSync(absolute, destination, { recursive: true });
   const state = readState(homeDir);
-  writeState(homeDir, { ...state, plugins: { ...state.plugins, [manifest.name]: { enabled: true, source: absolute } } });
+  writeState(homeDir, {
+    ...state,
+    plugins: { ...state.plugins, [manifest.name]: { enabled: true, source: destination, originalSource: absolute } },
+  });
   return listPlugins(homeDir, path.join(homeDir, 'bundled-plugins')).find((entry) => entry.id === manifest.name)!;
 }
 
@@ -149,8 +169,49 @@ export function setPluginEnabled(homeDir: string, id: string, enabled: boolean, 
   const state = readState(homeDir);
   const current = listPlugins(homeDir, bundledRoot).find((entry) => entry.id === id);
   if (current === undefined) throw new Error(`Plugin ${id} is not available.`);
-  writeState(homeDir, { ...state, plugins: { ...state.plugins, [id]: { enabled, source: current.installed ? current.source : undefined } } });
+  let source = current.source;
+  const originalSource = current.originalSource ?? current.source;
+  if (!current.installed && enabled) {
+    const destination = path.join(homeDir, 'plugins', id);
+    mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
+    rmSync(destination, { recursive: true, force: true });
+    cpSync(current.source, destination, { recursive: true });
+    source = destination;
+  }
+  writeState(homeDir, {
+    ...state,
+    plugins: {
+      ...state.plugins,
+      [id]: { enabled, source, originalSource },
+    },
+  });
   return listPlugins(homeDir, bundledRoot).find((entry) => entry.id === id)!;
+}
+
+export function enabledPluginSkills(homeDir: string, bundledRoot: string): Skill[] {
+  const directories: string[] = [];
+  for (const plugin of listPlugins(homeDir, bundledRoot)) {
+    if (!plugin.installed || !plugin.enabled || plugin.state !== 'ok') continue;
+    try {
+      const manifest = readPluginManifest(plugin.source);
+      directories.push(...pluginSkillDirs(plugin.source, manifest));
+    } catch { /* Ignore broken plugin manifests. */ }
+  }
+  return discoverSkills(directories);
+}
+
+export function enabledPluginMcpServers(homeDir: string, bundledRoot: string): PluginMcpServer[] {
+  const servers: PluginMcpServer[] = [];
+  for (const plugin of listPlugins(homeDir, bundledRoot)) {
+    if (!plugin.installed || !plugin.enabled || plugin.state !== 'ok') continue;
+    try {
+      const manifest = readPluginManifest(plugin.source);
+      for (const [name, server] of Object.entries(manifest.mcpServers ?? {})) {
+        servers.push({ ...server, name: `${plugin.id}:${name}` });
+      }
+    } catch { /* Ignore broken plugin manifests. */ }
+  }
+  return servers;
 }
 
 export function pluginContents(homeDir: string, id: string, bundledRoot: string): {

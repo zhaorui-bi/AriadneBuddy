@@ -9,7 +9,7 @@ export interface Skill {
 }
 
 function parseFrontmatter(content: string): { name?: string; description?: string; body: string } {
-  const match = /^---\n([\s\S]*?)\n---\n?/.exec(content);
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
   if (match === null) return { body: content };
   const fields: Record<string, string> = {};
   for (const line of match[1]!.split(/\r?\n/)) {
@@ -22,6 +22,7 @@ function parseFrontmatter(content: string): { name?: string; description?: strin
 
 export function discoverSkills(directories: readonly string[]): Skill[] {
   const skills: Skill[] = [];
+  const seen = new Set<string>();
   for (const directory of directories) {
     if (!existsSync(directory)) continue;
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -31,6 +32,8 @@ export function discoverSkills(directories: readonly string[]): Skill[] {
       const content = readFileSync(file, 'utf8');
       const parsed = parseFrontmatter(content);
       if (parsed.name === undefined || parsed.description === undefined) continue;
+      if (seen.has(parsed.name)) continue;
+      seen.add(parsed.name);
       skills.push({ name: parsed.name, description: parsed.description, content, source: file });
     }
   }
